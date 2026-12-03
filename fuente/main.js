@@ -6,7 +6,7 @@ import {
 } from 'firebase/auth';
 import {
   initializeFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, deleteDoc,
-  onSnapshot, collection, query, where, serverTimestamp, updateDoc, getDocs, limit
+  onSnapshot, collection, query, where, serverTimestamp, updateDoc, getDocs, limit, addDoc
 } from 'firebase/firestore';
 
 const $ = s => document.querySelector(s);
@@ -86,13 +86,22 @@ function textoFalta(m) {
   return `Faltan ${dias} día${dias > 1 ? 's' : ''}`;
 }
 // Semanas: se identifican por la fecha del lunes (AAAA-MM-DD).
-const DIAS_PLAN = [['Lunes', 0], ['Martes', 1], ['Jueves', 3]];
+const DIAS_PLAN = [['Lunes', 0], ['Martes', 1], ['Miércoles', 2], ['Jueves', 3], ['Viernes', 4], ['Sábado', 5], ['Domingo', 6]];
+const OFF = Object.fromEntries(DIAS_PLAN);
+const GRUPOS = [['E/C', 'ec'], ['G1', 'g1'], ['G2', 'g2'], ['V/C', 'vc']];
+const tieneAlgo = x => x && (x.titulo || x.detalle || x.ec || x.g1 || x.g2 || x.vc);
 function lunesDe(fecha) { const d = new Date(fecha + 'T12:00:00Z'); return sumarDias(fecha, -((d.getUTCDay() + 6) % 7)); }
 // De viernes a domingo, la semana que importa es la que viene.
-function semanaActual() { const a = ahora(); return [5, 6, 0].includes(a.dia) ? sumarDias(lunesDe(a.fecha), 7) : lunesDe(a.fecha); }
+// salvo que Fabi haya cargado algo para lo que queda de esta semana (sábado, domingo).
+function semanaActual() {
+  const a = ahora(), l = lunesDe(a.fecha);
+  if (![5, 6, 0].includes(a.dia)) return l;
+  const off = (a.dia + 6) % 7, p = planDe(l) || [];
+  return p.some(x => (OFF[x.dia] ?? -1) >= off && tieneAlgo(x)) ? l : sumarDias(l, 7);
+}
 const diaMes = f => `${+f.slice(8, 10)}/${+f.slice(5, 7)}`;
 function tituloSemana(l) {
-  const j = sumarDias(l, 3), m1 = MESES[+l.slice(5, 7) - 1], m2 = MESES[+j.slice(5, 7) - 1];
+  const j = sumarDias(l, 6), m1 = MESES[+l.slice(5, 7) - 1], m2 = MESES[+j.slice(5, 7) - 1];
   return m1 === m2 ? `Semana del ${+l.slice(8, 10)} al ${+j.slice(8, 10)} de ${m1}` : `Semana del ${+l.slice(8, 10)} de ${m1} al ${+j.slice(8, 10)} de ${m2}`;
 }
 function nombreSemana(l) {
@@ -197,7 +206,7 @@ $('#btn-guardar-nombre').addEventListener('click', async () => {
   pintarSaludo();
   $('#hoja-nombre').classList.remove('ver');
   pintarYo();
-  try { await setDoc(doc(db, 'usuarios', yo.uid), { nombre: n, email: perfil.email, creado: perfil.creado || serverTimestamp() }); }
+  try { await setDoc(doc(db, 'usuarios', yo.uid), { nombre: n, email: perfil.email, creado: perfil.creado || serverTimestamp() }, { merge: true }); }
   catch (e) { fallo(e); }
 });
 $('#hoja-nombre').addEventListener('click', e => {
@@ -268,6 +277,7 @@ function pintarYo() {
     sp.title = `${k} entreno${k === 1 ? '' : 's'}`;
     cont.appendChild(sp);
   }
+  pintarStats();
 }
 
 // ---------- cuota ----------
@@ -291,32 +301,64 @@ $('#btn-pague').addEventListener('click', async () => {
 // ---------- plan (lo ve el corredor) ----------
 let semVer = null;
 function botonesSemana(cont, sel, lista, alElegir) {
-  cont.innerHTML = lista.map(l => `<button type="button" data-l="${l}" aria-pressed="${l === sel}">${nombreSemana(l)}${planDe(l) && planDe(l).length ? '<span class="punto"></span>' : ''}<small>${diaMes(l)} al ${diaMes(sumarDias(l, 3))}</small></button>`).join('');
+  cont.innerHTML = lista.map(l => `<button type="button" data-l="${l}" aria-pressed="${l === sel}">${nombreSemana(l)}${planDe(l) && planDe(l).length ? '<span class="punto"></span>' : ''}<small>${diaMes(l)} al ${diaMes(sumarDias(l, 6))}</small></button>`).join('');
   cont.onclick = e => { const b = e.target.closest('button[data-l]'); if (b) alElegir(b.dataset.l); };
 }
 function pintarPlan() {
+  // Si está escribiendo un comentario, no redibujamos (se perdería lo que escribe).
+  const act = document.activeElement;
+  if (act && act.closest && act.closest('#plan') && act.tagName === 'TEXTAREA') { pintarPlan.pend = true; return; }
   const base = semanaActual();
   if (!semVer) semVer = base;
   // El corredor ve esta semana y las que Fabi ya dejó cargadas (hasta 4 adelante).
-  const lista = [0, 1, 2, 3].map(k => sumarDias(base, 7 * k)).filter((l, i) => i === 0 || (planDe(l) && planDe(l).length));
+  const lista = [0, 1, 2, 3].map(k => sumarDias(base, 7 * k)).filter((l, i) => i === 0 || (planDe(l) && planDe(l).some(tieneAlgo)));
   if (!lista.includes(semVer)) semVer = base;
   botonesSemana($('#semsel'), semVer, lista, l => { semVer = l; pintarPlan(); });
   $('#semsel').classList.toggle('oculto', lista.length < 2);
   $('#semana').textContent = tituloSemana(semVer);
+  const g = (perfil && perfil.grupo) || '';
+  $('#mi-grupo-txt').innerHTML = g ? `Tu grupo: <b style="color:var(--lima)">${g}</b>. Lo tuyo aparece resaltado.` : 'Elegí tu grupo en <a href="#ficha" data-ir="ficha" style="color:var(--lima)">Ficha personal</a> para ver lo tuyo resaltado.';
   const hoy = ahora().fecha, plan = $('#plan'); plan.innerHTML = '';
-  const dias = planDe(semVer) || (semVer === base && !D.semanas && D.plan && D.plan.length ? D.plan : []);
+  const dias = (planDe(semVer) || (semVer === base && !D.semanas && D.plan && D.plan.length ? D.plan : [])).filter(tieneAlgo)
+    .sort((a, b) => (OFF[a.dia] ?? 9) - (OFF[b.dia] ?? 9));
   if (!dias.length) { plan.innerHTML = '<div class="card"><p style="margin:0;color:#cfcfcb">Fabi todavía no cargó el plan de esta semana. Mientras tanto, ¡nos vemos en la pista a las 20:00! ⚡</p></div>'; return; }
   dias.forEach(p => {
-    const off = (DIAS_PLAN.find(d => d[0] === p.dia) || [0, 0])[1], fecha = sumarDias(semVer, off), esHoy = fecha === hoy;
+    const off = OFF[p.dia] ?? 0, fecha = sumarDias(semVer, off), esHoy = fecha === hoy;
     const c = document.createElement('div'); c.className = 'card';
-    c.innerHTML = `<div class="plan-dia${esHoy ? ' hoy' : ''}"><div class="etiqueta"></div><h3></h3><p></p></div>`;
-    c.querySelector('.etiqueta').textContent = `${p.dia} ${diaMes(fecha)} · 20:00`;
+    const bloques = GRUPOS.filter(([, k]) => p[k]).map(([t, k]) =>
+      `<div class="bloque${g && g.toLowerCase() === k ? ' mio' : ''}"><b>${t}</b><span>${esc(p[k])}</span></div>`).join('');
+    const yaCom = misComent[fecha] || '';
+    c.innerHTML = `<div class="plan-dia${esHoy ? ' hoy' : ''}"><div class="etiqueta"></div>${p.titulo ? '<h3></h3>' : ''}${p.detalle ? '<p></p>' : ''}${bloques ? `<div class="bloques">${bloques}</div>` : ''}</div>
+      <div class="coment"><textarea placeholder="Escribí tu comentario: cómo te fue, si te dolió algo…" maxlength="500" data-fecha="${fecha}" aria-label="Comentario del ${p.dia}">${esc(yaCom)}</textarea>
+      <div class="fila-btn"><span class="ok">${yaCom ? '✓ Fabi ya lo puede leer' : ''}</span><button class="mini lima" data-comentar="${fecha}">Guardar comentario</button></div></div>`;
+    c.querySelector('.etiqueta').textContent = `${p.dia} ${diaMes(fecha)}${DIAS_ENTRENO.includes((off + 1) % 7) ? ' · 20:00' : ''}`;
     if (esHoy) c.querySelector('.etiqueta').insertAdjacentHTML('beforeend', '<span class="chip">Hoy</span>');
-    c.querySelector('h3').textContent = p.titulo || '';
-    c.querySelector('p').textContent = p.detalle || '';
+    if (p.titulo) c.querySelector('h3').textContent = p.titulo;
+    if (p.detalle) c.querySelector('p').textContent = p.detalle;
     plan.appendChild(c);
   });
 }
+let misComent = {};
+$('#plan').addEventListener('focusout', () => setTimeout(() => { if (pintarPlan.pend && !(document.activeElement && document.activeElement.closest('#plan'))) { pintarPlan.pend = false; pintarPlan(); } }, 300));
+$('#plan').addEventListener('click', async e => {
+  const b = e.target.closest('[data-comentar]'); if (!b) return;
+  if (!nombre()) return pedirNombre(true);
+  const f = b.dataset.comentar, t = b.closest('.coment').querySelector('textarea').value.trim().slice(0, 500);
+  const ref = doc(db, 'comentarios', `${f}_${yo.uid}`);
+  try {
+    if (t) await setDoc(ref, { uid: yo.uid, nombre: nombre(), fecha: f, texto: t, creado: serverTimestamp() });
+    else await deleteDoc(ref);
+    misComent[f] = t; b.blur(); pintarPlan.pend = false; pintarPlan();
+    toast(t ? 'Comentario guardado. Fabi lo ve en su panel ⚡' : 'Comentario borrado');
+  } catch (err) { fallo(err); }
+});
+$('#plan-seg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]'); if (!b) return;
+  $('#plan-seg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#plan-rutina').classList.toggle('oculto', b.dataset.t !== 'rutina');
+  $('#plan-contenidos').classList.toggle('oculto', b.dataset.t !== 'contenidos');
+  if (b.dataset.t === 'contenidos') marcarVisto('contenido');
+});
 
 // ---------- datos (plan, aviso, cuota) ----------
 function pintarDatos() {
@@ -363,10 +405,13 @@ function escucharPanel() {
   on(query(collection(db, 'registros'), where('fecha', '>=', mes + '-01'), where('fecha', '<=', mes + '-31')), 'fuiMes');
   on(query(collection(db, 'pagos'), where('mes', '==', mes)), 'pagos');
   on(collection(db, 'usuarios'), 'usuarios');
+  subs.push(onSnapshot(collection(db, 'mensajes'), s => { MSJ_TODOS = s.docs.map(d => ({ id: d.id, ...d.data() })); pintarChatsPanel(); }, e => console.error('chats', e)));
+  subs.push(onSnapshot(query(collection(db, 'comentarios'), where('fecha', '>=', sumarDias(lunesDe(ahora().fecha), -7))), s => { COMENT = s.docs.map(d => d.data()); pintarComentPanel(); }, e => console.error('coment', e)));
 }
 function pintarPanel() {
   const voy = P.voy.filter(r => r.tipo === 'voy').sort((a, b) => a.nombre.localeCompare(b.nombre));
   $('#p-voy-n').textContent = voy.length;
+  pintarFichasPanel();
   $('#p-voy').innerHTML = voy.length ? voy.map(r => `<li><span>${esc(r.nombre)}</span></li>`).join('') : '<li class="vacio">Todavía nadie avisó.</li>';
 
   const corredores = P.usuarios.filter(u => u.id !== (yo && yo.uid));
@@ -403,8 +448,9 @@ let semEdit = null, avisoEditando = false;
 function llenarEditor() {
   if (!avisoEditando) $('#e-aviso').value = D.aviso || '';
   if (panelEditando) return;
+  const hoyL = lunesDe(ahora().fecha);
   if (!semEdit) semEdit = semanaActual();
-  const lista = [0, 1, 2, 3].map(k => sumarDias(semanaActual(), 7 * k));
+  const lista = [0, 1, 2, 3, 4].map(k => sumarDias(hoyL, 7 * k));
   if (!lista.includes(semEdit)) semEdit = lista[0];
   botonesSemana($('#e-semsel'), semEdit, lista, l => {
     if (panelEditando && !confirmarCambio()) return;
@@ -413,9 +459,11 @@ function llenarEditor() {
   const plan = planDe(semEdit) || [];
   $('#e-plan').innerHTML = DIAS_PLAN.map(([d, off], i) => {
     const p = plan.find(x => x.dia === d) || {};
-    return `<label class="etiqueta" for="e-t${i}">${d} ${diaMes(sumarDias(semEdit, off))}</label>
+    const entreno = DIAS_ENTRENO.includes((off + 1) % 7);
+    return `<details class="e-dia"${entreno || tieneAlgo(p) ? ' open' : ''}><summary>${d} ${diaMes(sumarDias(semEdit, off))}<small>${tieneAlgo(p) ? 'cargado' : entreno ? '' : 'opcional'}</small></summary>
       <input type="text" id="e-t${i}" placeholder="Título (ej. Pasadas)" value="${esc(p.titulo || '')}">
-      <textarea id="e-d${i}" placeholder="Qué se hace">${esc(p.detalle || '')}</textarea>`;
+      ${GRUPOS.map(([t, k]) => `<div class="e-g"><b>${t}</b><textarea id="e-${k}${i}" placeholder="${t === 'E/C' ? 'Entrada en calor' : t === 'V/C' ? 'Vuelta a la calma' : 'Qué hace el ' + t}">${esc(p[k] || '')}</textarea></div>`).join('')}
+      <textarea id="e-d${i}" placeholder="Notas para todos (opcional)">${esc(p.detalle || '')}</textarea></details>`;
   }).join('');
   $('#btn-guardar-plan').textContent = `Guardar ${nombreSemana(semEdit).toLowerCase()}`;
 }
@@ -434,7 +482,11 @@ $('#btn-guardar-aviso').addEventListener('click', async () => {
   } catch (err) { fallo(err); }
 });
 $('#btn-guardar-plan').addEventListener('click', async () => {
-  const plan = DIAS_PLAN.map(([dia], i) => ({ dia, titulo: $('#e-t' + i).value.trim(), detalle: $('#e-d' + i).value.trim() })).filter(p => p.titulo || p.detalle);
+  const plan = DIAS_PLAN.map(([dia], i) => {
+    const x = { dia, titulo: $('#e-t' + i).value.trim(), detalle: $('#e-d' + i).value.trim() };
+    GRUPOS.forEach(([, k]) => { x[k] = $(`#e-${k}${i}`).value.trim(); });
+    return x;
+  }).filter(tieneAlgo);
   try {
     await setDoc(doc(db, 'config', 'app'), { semanas: { [semEdit]: plan } }, { merge: true });
     panelEditando = false;
@@ -442,9 +494,335 @@ $('#btn-guardar-plan').addEventListener('click', async () => {
   } catch (err) { fallo(err); }
 });
 
+// ---------- utilidades de fechas y "visto" ----------
+const ms = t => (t && t.toMillis ? t.toMillis() : (t && t.seconds ? t.seconds * 1000 : Date.now()));
+function fechaCorta(t) {
+  return new Intl.DateTimeFormat('es-AR', { timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms(t)));
+}
+function fechaLarga(f) { // AAAA-MM-DD
+  const d = new Date(f + 'T12:00:00Z');
+  return `${NOMBRES[d.getUTCDay()]} ${+f.slice(8, 10)} de ${MESES[+f.slice(5, 7) - 1]}`;
+}
+const visto = k => { try { return +localStorage.getItem('zap_visto_' + k) || 0; } catch (e) { return 0; } };
+function marcarVisto(k) { try { localStorage.setItem('zap_visto_' + k, Date.now()); } catch (e) {} pintarMenu(); }
+const linkSeguro = u => /^https?:\/\//i.test(u || '') ? u : '';
+const ICO = {
+  inicio: '<path d="M7 2h11l-4 5h5l-6 7h4v8H3l4-6H2.5l5-7H5z" fill="currentColor" stroke="none"/>',
+  plan: '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+  avisos: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
+  notas: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6"/>',
+  cartelera: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21l4-4 4 4"/>',
+  mensajes: '<path d="M4 5h16v11H9l-5 4z"/>',
+  ficha: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c1-2 2.4-3 4-3s3 1 4 3"/>',
+  carreras: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  pagos: '<rect x="2.5" y="5.5" width="19" height="13" rx="3"/><circle cx="12" cy="12" r="2.5"/>',
+  stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  cuota: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  yo: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  reloj: '<circle cx="12" cy="12" r="6"/><path d="M12 9v3l2 1M9 2h6M9 22h6"/>',
+  fabi: '<path d="M12 2l2.5 5 5.5.8-4 3.9.9 5.5L12 14.6 7.1 17.2l.9-5.5-4-3.9 5.5-.8z"/>'
+};
+const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${ICO[k]}</svg>`;
+
+// ---------- menú lateral ----------
+const MENU = [['inicio', 'Inicio'], ['plan', 'Plan actual'], ['avisos', 'Notificaciones'], ['notas', 'Notas de profesionales'], ['cartelera', 'Cartelera'],
+  ['mensajes', 'Mensajes a Fabi'], ['ficha', 'Ficha personal'], ['carreras', 'Carreras'], ['pagos', 'Mis pagos'], ['stats', 'Estadísticas'],
+  ['-'], ['cuota', 'Cuota y promos'], ['reloj', 'Vincular mi reloj'], ['yo', 'Mi cuenta'], ['fabi', 'Panel de Fabi']];
+let vistaActual = 'inicio';
+function sinLeer() {
+  const n = { avisos: PUBS.filter(p => p.tipo === 'notificacion' && ms(p.creado) > visto('notificacion')).length,
+    notas: PUBS.filter(p => p.tipo === 'nota' && ms(p.creado) > visto('nota')).length,
+    cartelera: PUBS.filter(p => p.tipo === 'cartelera' && ms(p.creado) > visto('cartelera')).length,
+    mensajes: MSJ.filter(m => m.de === 'coach' && ms(m.creado) > visto('mensajes')).length };
+  if (esAdmin) n.fabi = chatsSinLeer();
+  return n;
+}
+function pintarMenu() {
+  const n = sinLeer();
+  $('#menu-items').innerHTML = MENU.filter(([v]) => v !== 'fabi' || esAdmin).map(([v, t]) => v === '-' ? '<hr>' :
+    `<button class="item" data-ir="${v}"${v === vistaActual ? ' aria-current="page"' : ''}>${svg(v)}${t}${n[v] ? `<span class="cuenta">${n[v]}</span>` : ''}</button>`).join('') +
+    '<hr><button class="item" id="menu-salir">' + svg('yo') + 'Cerrar sesión</button>';
+  const tot = Object.values(n).reduce((a, b) => a + b, 0);
+  $('#menu-badge').textContent = tot > 9 ? '9+' : tot;
+  $('#menu-badge').classList.toggle('oculto', !tot);
+}
+$('#btn-menu').addEventListener('click', () => { pintarMenu(); $('#menu').classList.add('ver'); });
+$('#menu').addEventListener('click', e => {
+  if (e.target.closest('[data-cerrar]')) $('#menu').classList.remove('ver');
+  if (e.target.closest('#menu-salir')) { $('#menu').classList.remove('ver'); signOut(auth); }
+});
+// Cualquier botón con data-ir lleva a esa sección (menú, accesos directos).
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ir]'); if (!b) return;
+  e.preventDefault(); $('#menu').classList.remove('ver');
+  const v = b.dataset.ir;
+  if (v === 'reloj') { ir('yo'); setTimeout(() => $('#card-reloj').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return; }
+  ir(v);
+});
+document.querySelectorAll('[data-cerrar-hoja]').forEach(b => b.addEventListener('click', () => b.closest('.hoja').classList.remove('ver')));
+document.querySelectorAll('.hoja').forEach(h => { if (h.id !== 'hoja-nombre') h.addEventListener('click', e => { if (e.target === h) h.classList.remove('ver'); }); });
+
+// ---------- publicaciones: notificaciones, cartelera, notas, contenidos ----------
+let PUBS = [];
+const VACIOS = {
+  notificacion: ['avisos', 'No hay notificaciones', 'Acá vas a encontrar los avisos que mande Fabi.'],
+  cartelera: ['cartelera', 'La cartelera está vacía', 'Acá van a aparecer salidas, sorteos, ropa y eventos.'],
+  nota: ['notas', 'Todavía no hay notas', 'Acá van a aparecer consejos de nutrición, kinesiología y más.'],
+  contenido: ['plan', 'Todavía no hay contenidos', 'Acá van a aparecer videos y ejercicios del plan.']
+};
+function pintarPubs() {
+  Object.keys(VACIOS).forEach(tipo => {
+    const el = $('#lista-' + tipo), v = visto(tipo);
+    const l = PUBS.filter(p => p.tipo === tipo).sort((a, b) => ms(b.creado) - ms(a.creado));
+    if (!l.length) { const [i, t, s2] = VACIOS[tipo]; el.innerHTML = `<div class="vacio-grande">${svg(i)}<b>${t}</b>${s2}</div>`; return; }
+    el.innerHTML = l.map(p => {
+      const u = linkSeguro(p.link);
+      return `<div class="card pub"><h3 style="font-size:19px">${esc(p.titulo || '')}${ms(p.creado) > v ? '<span class="nuevo">NUEVO</span>' : ''}</h3>
+      <div class="meta">${p.autor ? esc(p.autor) + ' · ' : ''}${fechaCorta(p.creado)}</div>${p.texto ? `<p>${esc(p.texto)}</p>` : ''}
+      ${u ? `<div class="botones"><a class="btn borde" href="${esc(u)}" target="_blank" rel="noopener">${/youtu/.test(u) ? 'Ver video' : 'Abrir link'}</a></div>` : ''}</div>`;
+    }).join('');
+  });
+  if (esAdmin) pintarPubsPanel();
+  pintarMenu();
+}
+
+// ---------- mensajes a Fabi ----------
+let MSJ = [];
+function burbujas(lista, yoSoyCoach) {
+  return lista.slice().sort((a, b) => ms(a.creado) - ms(b.creado)).map(m => {
+    const mio = yoSoyCoach ? m.de === 'coach' : m.de === 'corredor';
+    return `<div class="burbuja ${mio ? 'yo' : 'otro'}">${esc(m.texto)}<small>${mio ? '' : (m.de === 'coach' ? 'Fabi · ' : esc(m.nombre) + ' · ')}${fechaCorta(m.creado)}</small></div>`;
+  }).join('');
+}
+function pintarChat() {
+  $('#chat').innerHTML = MSJ.length ? burbujas(MSJ, false) : `<div class="vacio-grande">${svg('mensajes')}<b>Escribile a Fabi</b>Consultas sobre el plan, dolores, si vas a faltar… Te responde por acá.</div>`;
+  if (vistaActual === 'mensajes') marcarVisto('mensajes'); else pintarMenu();
+}
+$('#btn-msj').addEventListener('click', async () => {
+  if (!nombre()) return pedirNombre(true);
+  const t = $('#in-msj').value.trim().slice(0, 1000); if (!t) return;
+  $('#in-msj').value = '';
+  try { await addDoc(collection(db, 'mensajes'), { uid: yo.uid, nombre: nombre(), texto: t, de: 'corredor', creado: serverTimestamp() }); scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }
+  catch (err) { $('#in-msj').value = t; fallo(err); }
+});
+
+// ---------- ficha personal ----------
+const FICHA = ['apellido', 'nacimiento', 'telefono', 'grupo', 'objetivo', 'salud', 'obra', 'talle', 'emergencia'];
+const FICHA_TXT = { apellido: 'Apellido', nacimiento: 'Nacimiento', telefono: 'Teléfono', grupo: 'Grupo', objetivo: 'Objetivo', salud: 'Salud', obra: 'Obra social', talle: 'Talle', emergencia: 'Emergencia', email: 'Mail' };
+function llenarFicha() {
+  $('#f-nombre').value = nombre();
+  FICHA.forEach(k => { $('#f-' + k).value = (perfil && perfil[k]) || ''; });
+}
+$('#btn-ficha').addEventListener('click', async () => {
+  const n = $('#f-nombre').value.trim().slice(0, 40);
+  if (!n) { $('#f-nombre').focus(); toast('Poné tu nombre'); return; }
+  const datos = { nombre: n, email: (yo.email || '').toLowerCase() };
+  FICHA.forEach(k => { datos[k] = $('#f-' + k).value.trim().slice(0, 300); });
+  try {
+    await setDoc(doc(db, 'usuarios', yo.uid), { ...datos, creado: (perfil && perfil.creado) || serverTimestamp() }, { merge: true });
+    perfil = { ...(perfil || {}), ...datos }; pintarSaludo(); pintarYo(); pintarPlan();
+    toast('Ficha guardada ⚡');
+  } catch (err) { fallo(err); }
+});
+
+// ---------- carreras ----------
+let CARRERAS = [], INSC = [];
+function pintarCarreras() {
+  const hoy = ahora().fecha, el = $('#lista-carreras');
+  const prox = CARRERAS.filter(c => c.fecha >= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const pas = CARRERAS.filter(c => c.fecha < hoy).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 10);
+  const tarjeta = c => {
+    const ins = INSC.filter(i => i.carrera === c.id), mia = yo && ins.find(i => i.uid === yo.uid), paso = c.fecha < hoy, u = linkSeguro(c.link);
+    return `<div class="card${mia && !paso ? ' lima' : ''}" data-carrera="${esc(c.id)}">
+      <div class="etiqueta">${fechaLarga(c.fecha)}</div><h3 style="margin-top:4px">${esc(c.nombre)}</h3>
+      <p style="margin:6px 0 0">${[c.lugar, c.distancias].filter(Boolean).map(esc).join(' · ')}</p>
+      <button class="link" data-anotados="${esc(c.id)}" style="color:inherit">${ins.length ? `${ins.length} del equipo ${paso ? 'corrieron' : 'anotados'}` : (paso ? '' : 'Todavía nadie se anotó')}</button>
+      ${mia ? `<div class="dos"><div class="campo"><label>Mi distancia</label><input type="text" data-k="distancia" value="${esc(mia.distancia || '')}" maxlength="20" placeholder="Ej. 10K"></div>
+        <div class="campo"><label>Mi tiempo</label><input type="text" data-k="tiempo" value="${esc(mia.tiempo || '')}" maxlength="20" placeholder="${paso ? 'Ej. 52:30' : 'Después de correr'}"></div></div>` : ''}
+      <div class="botones">
+        ${mia ? `<button class="btn ${paso ? 'lima' : 'negro'}" data-guardar-insc>Guardar</button>${paso ? '' : '<button class="btn borde" data-bajarme>Ya no voy</button>'}`
+              : (paso ? '<button class="btn borde" data-anotarme>Yo la corrí</button>' : '<button class="btn lima" data-anotarme>Me anoto</button>')}
+        ${u && !paso ? `<a class="btn borde" href="${esc(u)}" target="_blank" rel="noopener">Inscripción oficial</a>` : ''}
+      </div></div>`;
+  };
+  el.innerHTML = (prox.length ? prox.map(tarjeta).join('') : `<div class="vacio-grande">${svg('carreras')}<b>No hay carreras cargadas</b>Cuando Fabi cargue una, te vas a poder anotar acá.</div>`) +
+    (pas.length ? '<div class="etiqueta" style="margin:22px 0 10px">Carreras pasadas</div>' + pas.map(tarjeta).join('') : '');
+  pintarStats();
+  if (esAdmin) pintarCarrerasPanel();
+}
+$('#lista-carreras').addEventListener('click', async e => {
+  const card = e.target.closest('[data-carrera]'); if (!card) return;
+  const id = card.dataset.carrera, ref = doc(db, 'inscripciones', `${id}_${yo.uid}`);
+  if (e.target.closest('[data-anotados]')) return verAnotados(id);
+  if (!nombre() && (e.target.closest('[data-anotarme]'))) return pedirNombre(true);
+  try {
+    if (e.target.closest('[data-anotarme]')) { await setDoc(ref, { uid: yo.uid, nombre: nombre(), carrera: id, distancia: '', tiempo: '', creado: serverTimestamp() }); toast('¡Anotado! ⚡'); }
+    if (e.target.closest('[data-bajarme]')) { await deleteDoc(ref); toast('Listo, te bajaste'); }
+    if (e.target.closest('[data-guardar-insc]')) {
+      const v = k => card.querySelector(`[data-k="${k}"]`).value.trim().slice(0, 20);
+      await updateDoc(ref, { distancia: v('distancia'), tiempo: v('tiempo') }); toast('Guardado ⚡');
+    }
+  } catch (err) { fallo(err); }
+});
+function verAnotados(id) {
+  const c = CARRERAS.find(x => x.id === id); if (!c) return;
+  const ins = INSC.filter(i => i.carrera === id).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  $('#ha-tit').textContent = c.nombre;
+  $('#ha-lista').innerHTML = ins.length ? ins.map(i => `<li><span>${esc(i.nombre)}</span><span>${esc([i.distancia, i.tiempo].filter(Boolean).join(' · '))}</span></li>`).join('') : '<li class="vacio">Nadie todavía.</li>';
+  $('#hoja-anotados').classList.add('ver');
+}
+
+// ---------- mis pagos ----------
+let misPagos = [];
+function pintarMisPagos() {
+  const l = misPagos.slice().sort((a, b) => b.mes.localeCompare(a.mes));
+  $('#lista-pagos').innerHTML = l.length ? l.map(p => `<li><span style="text-transform:capitalize">${nombreMes(p.mes)} ${p.mes.slice(0, 4)}</span>${p.estado === 'confirmado' ? '<span class="tag ok">Pagó ✓</span>' : '<span class="tag av">Falta confirmar</span>'}</li>`).join('')
+    : '<li class="vacio">Todavía no hay pagos registrados.</li>';
+}
+
+// ---------- estadísticas ----------
+function pintarStats() {
+  const a = ahora(), mes = a.fecha.slice(0, 7);
+  const delMes = misFui.filter(f => f.slice(0, 7) === mes).length;
+  let posibles = 0;
+  for (let d = mes + '-01'; d <= a.fecha; d = sumarDias(d, 1)) if (DIAS_ENTRENO.includes(new Date(d + 'T12:00:00Z').getUTCDay())) posibles++;
+  $('#es-mes').textContent = delMes;
+  $('#es-pct').textContent = posibles ? Math.min(100, Math.round(delMes / posibles * 100)) + '%' : '–';
+  // Racha: semanas seguidas con al menos un entreno (esta semana cuenta si ya fue; si no, desde la anterior).
+  const semanas = new Set(misFui.map(lunesDe));
+  let l = lunesDe(a.fecha), racha = 0;
+  if (!semanas.has(l)) l = sumarDias(l, -7);
+  while (semanas.has(l)) { racha++; l = sumarDias(l, -7); }
+  $('#es-racha').textContent = racha;
+  const meses = [];
+  for (let k = 5; k >= 0; k--) { const d = new Date(mes + '-15T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - k); meses.push(d.toISOString().slice(0, 7)); }
+  const cuenta = meses.map(m => misFui.filter(f => f.slice(0, 7) === m).length), max = Math.max(1, ...cuenta);
+  $('#es-barras').innerHTML = meses.map((m, i) => `<div><b>${cuenta[i]}</b><i style="height:${Math.round(cuenta[i] / max * 85)}%"></i>${MESES[+m.slice(5, 7) - 1].slice(0, 3)}</div>`).join('');
+  const hoy = a.fecha;
+  $('#es-carreras').textContent = yo ? INSC.filter(i => i.uid === yo.uid && (CARRERAS.find(c => c.id === i.carrera) || {}).fecha < hoy).length : 0;
+  $('#es-total').textContent = misFui.length;
+}
+
+// ---------- panel de Fabi: chats, comentarios, publicaciones, carreras, fichas ----------
+let MSJ_TODOS = [], COMENT = [], chatAbierto = null;
+function chatsSinLeer() {
+  const por = {};
+  MSJ_TODOS.forEach(m => { if (m.de === 'corredor' && ms(m.creado) > visto('chat_' + m.uid)) por[m.uid] = 1; });
+  return Object.keys(por).length;
+}
+function pintarChatsPanel() {
+  const por = {};
+  MSJ_TODOS.forEach(m => { (por[m.uid] = por[m.uid] || []).push(m); });
+  const filas = Object.entries(por).map(([uid, l]) => {
+    const ult = l.reduce((a, b) => ms(a.creado) > ms(b.creado) ? a : b);
+    const nuevo = l.some(m => m.de === 'corredor' && ms(m.creado) > visto('chat_' + uid));
+    const u = P.usuarios.find(x => x.id === uid);
+    return { uid, nombre: (u && u.nombre) || ult.nombre, ult, nuevo };
+  }).sort((a, b) => ms(b.ult.creado) - ms(a.ult.creado));
+  $('#p-chats').innerHTML = filas.length ? filas.map(f => `<li class="click" data-chat="${esc(f.uid)}"><span><b>${esc(f.nombre)}</b>${f.nuevo ? ' <span class="tag ok">Nuevo</span>' : ''}<br><small style="color:var(--gris)">${esc(f.ult.texto.slice(0, 60))}</small></span><span class="tag">${fechaCorta(f.ult.creado)}</span></li>`).join('')
+    : '<li class="vacio">Todavía nadie te escribió.</li>';
+  if (chatAbierto) pintarChatAbierto();
+  pintarMenu();
+}
+function abrirChat(uid) {
+  chatAbierto = uid;
+  const u = P.usuarios.find(x => x.id === uid), m = MSJ_TODOS.find(x => x.uid === uid);
+  $('#hc-tit').textContent = (u && u.nombre) || (m && m.nombre) || 'Corredor';
+  $('#hoja-ficha').classList.remove('ver');
+  $('#hoja-chat').classList.add('ver');
+  pintarChatAbierto();
+}
+function pintarChatAbierto() {
+  const l = MSJ_TODOS.filter(m => m.uid === chatAbierto);
+  $('#hc-chat').innerHTML = l.length ? burbujas(l, true) : '<p class="vacio">Sin mensajes todavía. Escribile vos.</p>';
+  try { localStorage.setItem('zap_visto_chat_' + chatAbierto, Date.now()); } catch (e) {}
+}
+$('#p-chats').addEventListener('click', e => { const li = e.target.closest('[data-chat]'); if (li) abrirChat(li.dataset.chat); });
+$('#hoja-chat').addEventListener('click', e => { if (e.target === $('#hoja-chat') || e.target.closest('[data-cerrar-hoja]')) { chatAbierto = null; pintarChatsPanel(); } });
+$('#hc-btn').addEventListener('click', async () => {
+  const t = $('#hc-in').value.trim().slice(0, 1000); if (!t || !chatAbierto) return;
+  const u = P.usuarios.find(x => x.id === chatAbierto), m = MSJ_TODOS.find(x => x.uid === chatAbierto);
+  $('#hc-in').value = '';
+  try { await addDoc(collection(db, 'mensajes'), { uid: chatAbierto, nombre: (u && u.nombre) || (m && m.nombre) || '', texto: t, de: 'coach', creado: serverTimestamp() }); }
+  catch (err) { $('#hc-in').value = t; fallo(err); }
+});
+function pintarComentPanel() {
+  const l = COMENT.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || ms(b.creado) - ms(a.creado));
+  $('#p-coment').innerHTML = l.length ? l.map(c => `<li class="click" data-chat="${esc(c.uid)}" style="display:block"><b>${esc(c.nombre)}</b> <span class="tag">${NOMBRES[new Date(c.fecha + 'T12:00:00Z').getUTCDay()]} ${diaMes(c.fecha)}</span><div style="color:#cfcfcb;margin-top:4px;white-space:pre-line">${esc(c.texto)}</div></li>`).join('')
+    : '<li class="vacio">Nadie comentó todavía.</li>';
+}
+$('#p-coment').addEventListener('click', e => { const li = e.target.closest('[data-chat]'); if (li) abrirChat(li.dataset.chat); });
+function pintarPubsPanel() {
+  const nom = { notificacion: 'Notificación', cartelera: 'Cartelera', nota: 'Nota', contenido: 'Contenido' };
+  const l = PUBS.slice().sort((a, b) => ms(b.creado) - ms(a.creado)).slice(0, 15);
+  $('#p-pubs').innerHTML = l.map(p => `<li><span><span class="tag">${nom[p.tipo] || p.tipo}</span> ${esc(p.titulo || '')}</span><button class="mini gris" data-borrar-pub="${esc(p.id)}">Borrar</button></li>`).join('');
+}
+$('#pub-tipo').addEventListener('change', () => $('#pub-autor-c').classList.toggle('oculto', $('#pub-tipo').value !== 'nota'));
+$('#pub-autor-c').classList.add('oculto');
+$('#btn-publicar').addEventListener('click', async () => {
+  const d = { tipo: $('#pub-tipo').value, titulo: $('#pub-titulo').value.trim(), texto: $('#pub-texto').value.trim(), link: $('#pub-link').value.trim(), autor: $('#pub-tipo').value === 'nota' ? $('#pub-autor').value.trim() : '' };
+  if (!d.titulo) { $('#pub-titulo').focus(); toast('Poné un título'); return; }
+  if (d.link && !linkSeguro(d.link)) d.link = 'https://' + d.link;
+  try {
+    await addDoc(collection(db, 'publicaciones'), { ...d, creado: serverTimestamp() });
+    ['#pub-titulo', '#pub-texto', '#pub-link', '#pub-autor'].forEach(k => { $(k).value = ''; });
+    toast('Publicado ⚡');
+  } catch (err) { fallo(err); }
+});
+let borrarPend = null;
+$('#p-pubs').addEventListener('click', async e => {
+  const b = e.target.closest('[data-borrar-pub]'); if (!b) return;
+  if (borrarPend !== b.dataset.borrarPub) { borrarPend = b.dataset.borrarPub; b.textContent = '¿Seguro?'; return; }
+  try { await deleteDoc(doc(db, 'publicaciones', b.dataset.borrarPub)); toast('Borrado'); } catch (err) { fallo(err); }
+});
+function pintarCarrerasPanel() {
+  const l = CARRERAS.slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
+  $('#p-carreras').innerHTML = l.map(c => `<li><span>${esc(c.nombre)}<br><small style="color:var(--gris)">${diaMes(c.fecha)} · ${INSC.filter(i => i.carrera === c.id).length} anotados</small></span><span style="display:flex;gap:6px"><button class="mini gris" data-ver-insc="${esc(c.id)}">Ver</button><button class="mini gris" data-borrar-car="${esc(c.id)}">Borrar</button></span></li>`).join('');
+}
+$('#btn-carrera').addEventListener('click', async () => {
+  const d = { nombre: $('#car-nombre').value.trim(), fecha: $('#car-fecha').value, distancias: $('#car-dist').value.trim(), lugar: $('#car-lugar').value.trim(), link: $('#car-link').value.trim() };
+  if (!d.nombre || !d.fecha) { toast('Poné nombre y fecha'); return; }
+  if (d.link && !linkSeguro(d.link)) d.link = 'https://' + d.link;
+  try {
+    await addDoc(collection(db, 'carreras'), { ...d, creado: serverTimestamp() });
+    ['#car-nombre', '#car-fecha', '#car-dist', '#car-lugar', '#car-link'].forEach(k => { $(k).value = ''; });
+    toast('Carrera cargada ⚡');
+  } catch (err) { fallo(err); }
+});
+$('#p-carreras').addEventListener('click', async e => {
+  const v = e.target.closest('[data-ver-insc]'); if (v) return verAnotados(v.dataset.verInsc);
+  const b = e.target.closest('[data-borrar-car]'); if (!b) return;
+  if (borrarPend !== b.dataset.borrarCar) { borrarPend = b.dataset.borrarCar; b.textContent = '¿Seguro?'; return; }
+  try { await deleteDoc(doc(db, 'carreras', b.dataset.borrarCar)); toast('Carrera borrada'); } catch (err) { fallo(err); }
+});
+function pintarFichasPanel() {
+  const l = P.usuarios.filter(u => u.id !== (yo && yo.uid)).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
+  $('#p-fichas').innerHTML = l.length ? l.map(u => `<li class="click" data-ficha="${esc(u.id)}"><span>${esc([u.nombre, u.apellido].filter(Boolean).join(' ') || u.email || 'Sin nombre')}</span><span class="tag${u.grupo ? ' ok' : ''}">${esc(u.grupo || 'Sin grupo')}</span></li>`).join('')
+    : '<li class="vacio">Todavía no hay corredores registrados.</li>';
+}
+$('#p-fichas').addEventListener('click', e => {
+  const li = e.target.closest('[data-ficha]'); if (!li) return;
+  const u = P.usuarios.find(x => x.id === li.dataset.ficha); if (!u) return;
+  $('#hf-tit').textContent = [u.nombre, u.apellido].filter(Boolean).join(' ') || 'Corredor';
+  const campos = ['email', ...FICHA.filter(k => k !== 'apellido')];
+  $('#hf-dl').innerHTML = campos.map(k => `<dt>${FICHA_TXT[k]}</dt><dd>${esc(k === 'nacimiento' && u[k] ? u[k].split('-').reverse().join('/') : (u[k] || '–'))}</dd>`).join('');
+  $('#hf-chat').onclick = () => abrirChat(u.id);
+  $('#hoja-ficha').classList.add('ver');
+});
+
 // ---------- pestañas ----------
+const VISTAS = ['inicio', 'plan', 'cuota', 'yo', 'fabi', 'avisos', 'notas', 'cartelera', 'mensajes', 'ficha', 'carreras', 'pagos', 'stats'];
+const VISTO_DE = { avisos: 'notificacion', notas: 'nota', cartelera: 'cartelera', mensajes: 'mensajes' };
 function ir(v) {
-  if (v === 'fabi' && !esAdmin) v = 'inicio';
+  if (!VISTAS.includes(v) || (v === 'fabi' && !esAdmin)) v = 'inicio';
+  vistaActual = v;
+  if (v === 'ficha') llenarFicha();
+  if (v === 'stats') pintarStats();
+  // Al salir de una sección, lo que había quedó visto (así el "NUEVO" se ve mientras está adentro).
+  if (ir.ant && VISTO_DE[ir.ant] && ir.ant !== v) { marcarVisto(VISTO_DE[ir.ant]); pintarPubs(); }
+  if (VISTO_DE[v]) marcarVisto(VISTO_DE[v]);
+  ir.ant = v;
+  pintarMenu();
   document.querySelectorAll('.vista').forEach(s => s.classList.toggle('activa', s.id === 'v-' + v));
   document.querySelectorAll('nav button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   scrollTo({ top: 0 });
@@ -480,6 +858,7 @@ $('#instalar-cerrar').addEventListener('click', () => { try { localStorage.setIt
 // ---------- sesión ----------
 onAuthStateChanged(auth, async user => {
   cortar(); voyFecha = null; misFui = []; miPago = null; perfil = null; esAdmin = false;
+  PUBS = []; MSJ = []; CARRERAS = []; INSC = []; misPagos = []; misComent = {}; MSJ_TODOS = []; COMENT = []; ir.ant = null;
   document.body.classList.remove('cargando');
   if (!user) {
     yo = null;
@@ -498,7 +877,7 @@ onAuthStateChanged(auth, async user => {
   try { const s = await getDoc(doc(db, 'usuarios', user.uid)); perfil = s.exists() ? s.data() : null; } catch (e) { perfil = null; }
   pintarSaludo();
   if (!nombre()) pedirNombre(true);
-  pintarYo(); pintarDatos();
+  pintarYo(); pintarDatos(); pintarMenu(); pintarPubs(); pintarChat(); pintarCarreras(); pintarMisPagos();
 
   subs.push(onSnapshot(doc(db, 'config', 'app'), s => {
     REMOTO = s.exists() ? s.data() : {}; recomponer();
@@ -507,10 +886,17 @@ onAuthStateChanged(auth, async user => {
     misFui = s.docs.map(d => d.data().fecha); pintarYo();
   }, err => console.error('fui', err)));
   subs.push(onSnapshot(doc(db, 'pagos', `${mesActual()}_${user.uid}`), s => { miPago = s.exists() ? s.data() : null; pintarPago(); }, () => {}));
+  const err = k => e => console.error(k, e);
+  subs.push(onSnapshot(query(collection(db, 'pagos'), where('uid', '==', user.uid)), s => { misPagos = s.docs.map(d => d.data()); pintarMisPagos(); }, err('mispagos')));
+  subs.push(onSnapshot(collection(db, 'publicaciones'), s => { PUBS = s.docs.map(d => ({ id: d.id, ...d.data() })); pintarPubs(); }, err('pubs')));
+  subs.push(onSnapshot(query(collection(db, 'mensajes'), where('uid', '==', user.uid)), s => { MSJ = s.docs.map(d => d.data()); pintarChat(); }, err('msj')));
+  subs.push(onSnapshot(query(collection(db, 'comentarios'), where('uid', '==', user.uid)), s => { misComent = Object.fromEntries(s.docs.map(d => [d.data().fecha, d.data().texto])); pintarPlan(); }, err('coment')));
+  subs.push(onSnapshot(collection(db, 'carreras'), s => { CARRERAS = s.docs.map(d => ({ id: d.id, ...d.data() })); pintarCarreras(); }, err('carreras')));
+  subs.push(onSnapshot(collection(db, 'inscripciones'), s => { INSC = s.docs.map(d => d.data()); pintarCarreras(); }, err('insc')));
   escucharVoy();
   if (esAdmin) escucharPanel();
   const h = location.hash.slice(1);
-  ir(['inicio', 'plan', 'cuota', 'yo', 'fabi'].includes(h) ? h : 'inicio');
+  ir(VISTAS.includes(h) ? h : 'inicio');
 });
 
 // ---------- arranque ----------

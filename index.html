@@ -154,6 +154,80 @@ nav.cinco{grid-template-columns:repeat(5,1fr)}
 .tag.av{background:#3b3a1a;color:#e9f59a}
 .vacio{color:var(--gris);margin:10px 0 0}
 label.etiqueta{display:block;margin-top:12px}
+/* Menú lateral */
+.hamb{appearance:none;background:none;border:0;color:var(--crema);padding:6px;margin:-6px 6px -6px -6px;cursor:pointer;position:relative;display:grid;place-items:center}
+.hamb svg{width:26px;height:26px}
+.punto-rojo{position:absolute;top:2px;right:0;min-width:16px;height:16px;border-radius:99px;background:var(--lima);color:var(--negro);font:800 10px/16px system-ui,sans-serif;text-align:center;padding:0 4px}
+header .izq{display:flex;align-items:center;min-width:0}
+#menu{position:fixed;inset:0;z-index:20;display:none}
+#menu.ver{display:block}
+#menu .fondo{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+#menu .panel{position:absolute;top:0;bottom:0;left:0;width:min(84vw,330px);background:var(--negro-2);border-right:1px solid var(--negro-3);overflow-y:auto;
+  padding:calc(18px + var(--safe-t)) 12px calc(18px + var(--safe-b));animation:menu-entra .22s ease}
+@keyframes menu-entra{from{transform:translateX(-100%)}to{transform:none}}
+#menu .panel img{height:30px;margin:4px 8px 18px}
+#menu button.item{appearance:none;display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;color:var(--crema);font:600 16px system-ui,sans-serif;padding:13px 10px;border-radius:12px;cursor:pointer;text-align:left}
+#menu button.item svg{width:22px;height:22px;color:var(--lima);flex:none}
+#menu button.item[aria-current="page"]{background:var(--negro-3);color:var(--lima)}
+#menu button.item .cuenta{margin-left:auto;background:var(--lima);color:var(--negro);border-radius:99px;font:800 11px system-ui,sans-serif;padding:3px 8px}
+#menu hr{border:0;border-top:1px solid var(--negro-3);margin:8px 0}
+/* Segmentos (Rutina / Contenidos) */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--negro-2);border:1px solid var(--negro-3);border-radius:14px;padding:4px;margin:0 0 14px}
+.seg button{appearance:none;border:0;background:none;color:var(--gris);font:700 13px "SairaBold",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:10px 6px;border-radius:10px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--lima);color:var(--negro)}
+/* Bloques del plan por grupos */
+.bloques{margin:10px 0 0;display:grid;gap:8px}
+.bloque{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:start}
+.bloque b{font:800 12px "SairaBold",sans-serif;letter-spacing:.08em;background:var(--negro-3);color:var(--crema);border-radius:8px;padding:5px 0;text-align:center}
+.bloque.mio b{background:var(--lima);color:var(--negro)}
+.bloque span{color:#e4e4e0;white-space:pre-line}
+.bloque.mio span{color:#fff;font-weight:600}
+.coment{margin-top:14px;border-top:1px solid var(--negro-3);padding-top:12px}
+.coment textarea{min-height:52px;margin:6px 0}
+.coment .fila-btn{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.coment .ok{color:var(--lima);font-size:13px;font-weight:600}
+/* Publicaciones (avisos, cartelera, notas, contenidos) */
+.pub .meta{color:var(--gris);font-size:12px;margin-top:2px}
+.pub p{margin:8px 0 0;white-space:pre-line;color:#e4e4e0}
+.pub .nuevo{display:inline-block;background:var(--lima);color:var(--negro);font:800 10px system-ui,sans-serif;border-radius:99px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+.vacio-grande{text-align:center;color:var(--gris);padding:40px 10px}
+.vacio-grande svg{width:44px;height:44px;color:var(--negro-3);display:block;margin:0 auto 10px}
+.vacio-grande b{display:block;color:var(--crema);font-size:17px;margin-bottom:4px}
+/* Chat */
+.chat{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.burbuja{max-width:82%;padding:10px 13px;border-radius:16px;white-space:pre-line;word-wrap:break-word}
+.burbuja small{display:block;font-size:11px;opacity:.65;margin-top:4px}
+.burbuja.yo{align-self:flex-end;background:var(--lima);color:var(--negro);border-bottom-right-radius:4px}
+.burbuja.otro{align-self:flex-start;background:var(--negro-3);border-bottom-left-radius:4px}
+.escribir{position:sticky;bottom:calc(76px + var(--safe-b));display:flex;gap:8px;align-items:flex-end;background:var(--negro);padding:8px 0}
+.escribir textarea{margin:0;min-height:48px;max-height:140px}
+.escribir .btn{width:auto;min-height:48px;padding:0 16px}
+/* Formularios */
+.campo{margin-top:10px}
+.campo label{display:block;font-size:13px;color:var(--gris);margin-bottom:2px}
+.campo input,.campo select,.campo textarea{margin:2px 0}
+select,input[type=date],input[type=tel],input[type=url]{width:100%;padding:14px;border-radius:12px;border:1.5px solid var(--negro-3);background:var(--negro);color:var(--crema);font:16px system-ui,sans-serif;margin:6px 0;-webkit-appearance:none;appearance:none}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* Estadísticas */
+.barras{display:flex;align-items:flex-end;gap:8px;height:130px;margin-top:14px}
+.barras div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--gris)}
+.barras i{display:block;width:100%;background:var(--lima);border-radius:6px 6px 2px 2px;min-height:3px}
+.barras b{color:var(--crema);font-size:12px}
+.stats.tres{grid-template-columns:1fr 1fr 1fr}
+.stats.tres .stat b{font-size:28px}
+/* Editor de Fabi por días */
+details.e-dia{border:1px solid var(--negro-3);border-radius:14px;padding:10px 12px;margin-top:10px}
+details.e-dia summary{cursor:pointer;font:700 14px "SairaBold",sans-serif;letter-spacing:.06em;text-transform:uppercase;list-style:none;display:flex;justify-content:space-between}
+details.e-dia summary::-webkit-details-marker{display:none}
+details.e-dia summary small{color:var(--lima);font:600 12px system-ui,sans-serif;letter-spacing:0;text-transform:none}
+details.e-dia textarea{min-height:44px}
+.e-g{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center}
+.e-g b{font:800 12px "SairaBold",sans-serif;text-align:center;background:var(--negro-3);border-radius:8px;padding:5px 0}
+.lista li.click{cursor:pointer}
+.ficha dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0 0}
+.ficha dt{color:var(--gris);font-size:13px}
+.ficha dd{margin:0;white-space:pre-line}
+.hoja .caja{max-height:88dvh;overflow-y:auto}
 </style>
 </head>
 <body class="cargando">
@@ -190,7 +264,10 @@ label.etiqueta{display:block;margin-top:12px}
   </div>
 </section>
 <header>
-  <img src="icons/logo-horizontal.svg" alt="ZAP Runners">
+  <div class="izq">
+    <button class="hamb" id="btn-menu" aria-label="Abrir menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="punto-rojo oculto" id="menu-badge"></span></button>
+    <img src="icons/logo-horizontal.svg" alt="ZAP Runners">
+  </div>
   <span class="etiqueta" id="saludo" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%">Hola</span>
 </header>
 
@@ -255,11 +332,19 @@ label.etiqueta{display:block;margin-top:12px}
 
   <!-- PLAN -->
   <section class="vista" id="v-plan" aria-label="Plan de la semana">
-    <div class="etiqueta" style="margin:4px 0 6px">Plan de la semana</div>
-    <h2 style="font-size:28px;margin-bottom:12px" id="semana"></h2>
-    <div class="semsel" id="semsel"></div>
-    <div id="plan"></div>
-    <p class="pie">El plan lo arma Fabi. Cada uno lo hace a su ritmo.</p>
+    <div class="seg" id="plan-seg"><button data-t="rutina" aria-pressed="true">Rutina</button><button data-t="contenidos" aria-pressed="false">Contenidos</button></div>
+    <div id="plan-rutina">
+      <div class="etiqueta" style="margin:4px 0 6px">Plan de la semana</div>
+      <h2 style="font-size:28px;margin-bottom:12px" id="semana"></h2>
+      <div class="semsel" id="semsel"></div>
+      <p id="mi-grupo-txt" style="margin:4px 0 12px;color:#cfcfcb;font-size:14px"></p>
+      <div id="plan"></div>
+      <p class="pie">E/C: entrada en calor · G1 y G2: grupos · V/C: vuelta a la calma</p>
+    </div>
+    <div id="plan-contenidos" class="oculto">
+      <p style="margin:0 0 12px;color:#cfcfcb">Videos, ejercicios y material que comparte Fabi.</p>
+      <div id="lista-contenido"></div>
+    </div>
   </section>
 
   <!-- CUOTA -->
@@ -294,9 +379,9 @@ label.etiqueta{display:block;margin-top:12px}
       <div class="semanas" id="semanas"></div>
       <div class="leyenda"><span>hace 8 semanas</span><span>esta semana</span></div>
       <p style="color:var(--gris);font-size:13px;margin:12px 0 0">Tocá “Ya fui” en Inicio después de cada entreno. Queda guardado en tu cuenta.</p>
-      <div class="botones"><button class="btn borde" id="btn-nombre">Cambiar mi nombre</button></div>
+      <div class="botones"><button class="btn borde" data-ir="stats">Ver mis estadísticas</button><button class="btn borde" data-ir="ficha">Mi ficha personal</button><button class="btn borde" id="btn-nombre">Cambiar mi nombre</button></div>
     </div>
-    <div class="card">
+    <div class="card" id="card-reloj">
       <div class="etiqueta">Tu reloj y el equipo</div>
       <h3 style="margin-top:6px">Tus entrenos, en el club ZAP de Strava</h3>
       <ol class="pasos">
@@ -309,7 +394,103 @@ label.etiqueta{display:block;margin-top:12px}
     </div>
     <div class="card links" id="links"></div>
     <div class="botones"><button class="btn borde" id="btn-salir">Cerrar sesión</button></div>
-    <p class="pie" id="pie-cuenta">ZAP Runners · Palpalá, Jujuy</p>
+    <p class="pie" id="pie-cuenta"></p>
+  </section>
+
+
+  <!-- NOTIFICACIONES -->
+  <section class="vista" id="v-avisos" aria-label="Notificaciones">
+    <h2 style="font-size:28px;margin:4px 0 14px">Notificaciones</h2>
+    <div id="lista-notificacion"></div>
+  </section>
+
+  <!-- NOTAS DE PROFESIONALES -->
+  <section class="vista" id="v-notas" aria-label="Notas de profesionales">
+    <h2 style="font-size:28px;margin:4px 0 6px">Notas de profesionales</h2>
+    <p style="margin:0 0 14px;color:#cfcfcb">Consejos de nutrición, kinesiología, psicología deportiva y más.</p>
+    <div id="lista-nota"></div>
+  </section>
+
+  <!-- CARTELERA -->
+  <section class="vista" id="v-cartelera" aria-label="Cartelera">
+    <h2 style="font-size:28px;margin:4px 0 6px">Cartelera</h2>
+    <p style="margin:0 0 14px;color:#cfcfcb">Novedades del equipo: salidas, ropa, sorteos y eventos.</p>
+    <div id="lista-cartelera"></div>
+  </section>
+
+  <!-- MENSAJES AL PROFE -->
+  <section class="vista" id="v-mensajes" aria-label="Mensajes a Fabi">
+    <h2 style="font-size:28px;margin:4px 0 6px">Mensajes a Fabi</h2>
+    <p style="margin:0 0 14px;color:#cfcfcb">Lo que escribas acá lo ve solo Fabi.</p>
+    <div class="chat" id="chat"></div>
+    <div class="escribir">
+      <textarea id="in-msj" placeholder="Escribile a Fabi…" maxlength="1000" aria-label="Mensaje"></textarea>
+      <button class="btn lima" id="btn-msj">Enviar</button>
+    </div>
+  </section>
+
+  <!-- FICHA PERSONAL -->
+  <section class="vista" id="v-ficha" aria-label="Ficha personal">
+    <h2 style="font-size:28px;margin:4px 0 6px">Ficha personal</h2>
+    <p style="margin:0 0 14px;color:#cfcfcb">Solo la ven vos y Fabi. Le sirve para cuidarte y armar tu plan.</p>
+    <div class="card">
+      <div class="dos">
+        <div class="campo"><label for="f-nombre">Nombre</label><input type="text" id="f-nombre" maxlength="40"></div>
+        <div class="campo"><label for="f-apellido">Apellido</label><input type="text" id="f-apellido" maxlength="60"></div>
+      </div>
+      <div class="dos">
+        <div class="campo"><label for="f-nacimiento">Nacimiento</label><input type="date" id="f-nacimiento"></div>
+        <div class="campo"><label for="f-telefono">Teléfono</label><input type="tel" id="f-telefono" maxlength="30"></div>
+      </div>
+      <div class="campo"><label for="f-grupo">Mi grupo de entrenamiento</label>
+        <select id="f-grupo"><option value="">No sé todavía</option><option value="G1">Grupo 1 (G1)</option><option value="G2">Grupo 2 (G2)</option></select></div>
+      <div class="campo"><label for="f-objetivo">Mi objetivo</label><textarea id="f-objetivo" maxlength="300" placeholder="Ej.: correr mis primeros 10K"></textarea></div>
+      <div class="campo"><label for="f-salud">Salud: lesiones, alergias, medicación</label><textarea id="f-salud" maxlength="300" placeholder="Si no tenés nada, dejalo vacío"></textarea></div>
+      <div class="dos">
+        <div class="campo"><label for="f-obra">Obra social</label><input type="text" id="f-obra" maxlength="60"></div>
+        <div class="campo"><label for="f-talle">Talle de remera</label><select id="f-talle"><option value=""></option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option></select></div>
+      </div>
+      <div class="campo"><label for="f-emergencia">Contacto de emergencia (nombre y teléfono)</label><input type="text" id="f-emergencia" maxlength="100"></div>
+      <div class="botones"><button class="btn lima" id="btn-ficha">Guardar mi ficha</button></div>
+    </div>
+  </section>
+
+  <!-- CARRERAS -->
+  <section class="vista" id="v-carreras" aria-label="Carreras">
+    <h2 style="font-size:28px;margin:4px 0 6px">Carreras</h2>
+    <p style="margin:0 0 14px;color:#cfcfcb">Anotate en las que vas a correr y, cuando termines, cargá tu tiempo.</p>
+    <div id="lista-carreras"></div>
+  </section>
+
+  <!-- MIS PAGOS -->
+  <section class="vista" id="v-pagos" aria-label="Mis pagos">
+    <h2 style="font-size:28px;margin:4px 0 14px">Mis pagos</h2>
+    <div class="card"><ul class="lista" id="lista-pagos" style="margin:0"></ul></div>
+    <div class="botones"><button class="btn borde" data-ir="cuota">Ir a pagar la cuota</button></div>
+  </section>
+
+  <!-- ESTADÍSTICAS -->
+  <section class="vista" id="v-stats" aria-label="Estadísticas">
+    <h2 style="font-size:28px;margin:4px 0 14px">Mis estadísticas</h2>
+    <div class="card">
+      <div class="etiqueta">Asistencia</div>
+      <div class="stats tres">
+        <div class="stat"><b id="es-mes">0</b>este mes</div>
+        <div class="stat"><b id="es-pct">0%</b>de los entrenos del mes</div>
+        <div class="stat"><b id="es-racha">0</b>semanas seguidas</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="etiqueta">Entrenos por mes</div>
+      <div class="barras" id="es-barras"></div>
+    </div>
+    <div class="card">
+      <div class="etiqueta">Carreras</div>
+      <div class="stats">
+        <div class="stat"><b id="es-carreras">0</b>carreras corridas</div>
+        <div class="stat"><b id="es-total">0</b>entrenos en total</div>
+      </div>
+    </div>
   </section>
 
   <!-- PANEL DE FABI -->
@@ -337,9 +518,48 @@ label.etiqueta{display:block;margin-top:12px}
       <textarea id="e-aviso" aria-label="Aviso"></textarea>
       <div class="botones"><button class="btn lima" id="btn-guardar-aviso">Guardar aviso</button></div>
     </div>
+    <div class="card">
+      <div class="etiqueta">Mensajes de los chicos</div>
+      <ul class="lista" id="p-chats"></ul>
+    </div>
+    <div class="card">
+      <div class="etiqueta">Comentarios del plan</div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Lo que escribieron en cada día del plan (últimas 2 semanas).</p>
+      <ul class="lista" id="p-coment"></ul>
+    </div>
+    <div class="card">
+      <div class="etiqueta">Publicar</div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Elegí dónde aparece y escribí.</p>
+      <div class="campo"><label for="pub-tipo">Dónde</label>
+        <select id="pub-tipo"><option value="notificacion">Notificaciones</option><option value="cartelera">Cartelera</option><option value="nota">Notas de profesionales</option><option value="contenido">Contenidos del plan</option></select></div>
+      <div class="campo"><label for="pub-titulo">Título</label><input type="text" id="pub-titulo" maxlength="100"></div>
+      <div class="campo" id="pub-autor-c"><label for="pub-autor">De quién es la nota (ej. Lic. en Nutrición Ana Pérez)</label><input type="text" id="pub-autor" maxlength="80"></div>
+      <div class="campo"><label for="pub-texto">Texto</label><textarea id="pub-texto" maxlength="3000"></textarea></div>
+      <div class="campo"><label for="pub-link">Link (opcional: video de YouTube, inscripción, etc.)</label><input type="url" id="pub-link" maxlength="500" placeholder="https://"></div>
+      <div class="botones"><button class="btn lima" id="btn-publicar">Publicar</button></div>
+      <ul class="lista" id="p-pubs"></ul>
+    </div>
+    <div class="card">
+      <div class="etiqueta">Carreras</div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Cargá una carrera y los chicos se anotan desde la app.</p>
+      <div class="campo"><label for="car-nombre">Nombre</label><input type="text" id="car-nombre" maxlength="100"></div>
+      <div class="dos">
+        <div class="campo"><label for="car-fecha">Fecha</label><input type="date" id="car-fecha"></div>
+        <div class="campo"><label for="car-dist">Distancias</label><input type="text" id="car-dist" maxlength="60" placeholder="5K, 10K, 21K"></div>
+      </div>
+      <div class="campo"><label for="car-lugar">Lugar</label><input type="text" id="car-lugar" maxlength="100"></div>
+      <div class="campo"><label for="car-link">Link de inscripción (opcional)</label><input type="url" id="car-link" maxlength="500" placeholder="https://"></div>
+      <div class="botones"><button class="btn lima" id="btn-carrera">Cargar carrera</button></div>
+      <ul class="lista" id="p-carreras"></ul>
+    </div>
+    <div class="card">
+      <div class="etiqueta">Fichas de los corredores</div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Tocá un nombre para ver su ficha.</p>
+      <ul class="lista" id="p-fichas"></ul>
+    </div>
     <div class="card" id="card-semanas">
       <div class="etiqueta">Entrenamientos de las semanas</div>
-      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Elegí la semana, escribí qué se hace cada día y guardá. Podés dejar cargadas varias semanas.</p>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Elegí la semana, abrí cada día y escribí qué hace cada grupo. Los días vacíos no aparecen. Podés dejar cargadas varias semanas.</p>
       <div class="semsel" id="e-semsel"></div>
       <div id="e-plan"></div>
       <div class="botones"><button class="btn lima" id="btn-guardar-plan">Guardar esta semana</button></div>
@@ -362,6 +582,25 @@ label.etiqueta{display:block;margin-top:12px}
     <input type="text" id="in-nombre" autocomplete="given-name" placeholder="Tu nombre">
     <button class="btn lima" id="btn-guardar-nombre">Listo</button>
   </div>
+</div>
+<div id="menu" aria-hidden="true">
+  <div class="fondo" data-cerrar></div>
+  <div class="panel" role="dialog" aria-label="Menú">
+    <img src="icons/logo-horizontal.svg" alt="ZAP Runners">
+    <div id="menu-items"></div>
+  </div>
+</div>
+<div class="hoja" id="hoja-ficha" role="dialog" aria-modal="true">
+  <div class="caja ficha"><button class="cerrar" data-cerrar-hoja aria-label="Cerrar">×</button><h3 id="hf-tit"></h3><dl id="hf-dl"></dl>
+    <div class="botones"><button class="btn borde" id="hf-chat">Ver mensajes</button></div></div>
+</div>
+<div class="hoja" id="hoja-chat" role="dialog" aria-modal="true">
+  <div class="caja"><button class="cerrar" data-cerrar-hoja aria-label="Cerrar">×</button><h3 id="hc-tit"></h3>
+    <div class="chat" id="hc-chat" style="margin-top:14px"></div>
+    <div style="display:flex;gap:8px;align-items:flex-end"><textarea id="hc-in" placeholder="Responder…" maxlength="1000" style="margin:0"></textarea><button class="btn lima" id="hc-btn" style="width:auto;padding:0 16px">Enviar</button></div></div>
+</div>
+<div class="hoja" id="hoja-anotados" role="dialog" aria-modal="true">
+  <div class="caja"><button class="cerrar" data-cerrar-hoja aria-label="Cerrar">×</button><h3 id="ha-tit"></h3><ul class="lista" id="ha-lista"></ul></div>
 </div>
 <div class="toast" id="toast"></div>
 
