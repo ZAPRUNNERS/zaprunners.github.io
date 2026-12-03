@@ -684,6 +684,44 @@ function verAnotados(id) {
   $('#hoja-anotados').classList.add('ver');
 }
 
+
+// ---------- carreras destacadas (datos sacados de la web de cada carrera, 3/12/2026) ----------
+const DESTACADAS = [
+  { nombre: 'Jujuy Fuerza Sagrada by UTMB', url: 'https://jujuy.utmb.world/es', hasta: '2027-04-04',
+    fecha: '31 de marzo al 4 de abril de 2027', lugar: 'Puna y Andes de Jujuy', dist: ['88K', '50K', '35K', '21K', '12K', '5K'], estado: 'Cupos agotados',
+    logo: 'https://img.utmb.world/image/upload/q_auto/f_auto/c_fill,g_auto/if_w_gt_1920/c_scale,w_1920/if_end/v1/jujuy/logo_Jujuy_Fuerza_Natural_by_UTMB_B_427d2bb1fc?_a=ATADJd80',
+    foto: 'https://img.utmb.world/image/upload/q_auto/f_auto/c_fill,g_auto/if_w_gt_1920/c_scale,w_1920/if_end/v1/jujuy/Jujuy_UTMB_19_1_47ae742325?_a=ATADJd80',
+    fondo: 'linear-gradient(135deg,#3a1d12,#b5532e)', acento: '#F2A65A' },
+  { nombre: 'Patagonia Run', url: 'https://patagoniarun.com/', hasta: '2027-04-11',
+    fecha: '7 al 11 de abril de 2027', lugar: 'San Martín de los Andes, Neuquén', dist: ['12K', '21K', '42K', '70K', '110K', '100 millas'], estado: 'Inscripciones abiertas',
+    logo: 'https://patagoniarun.com/wp-content/uploads/2026/01/Logo-PR-2026-Comb.webp',
+    foto: 'https://patagoniarun.com/wp-content/uploads/2026/04/hero-2027-100mi-1536x864.jpg',
+    fondo: 'linear-gradient(135deg,#0f2a3a,#2f6b5a)', acento: '#8FD3C1' },
+  { nombre: 'Raid de los Andes', url: 'https://raidandes.com/', hasta: '2027-05-16',
+    fecha: '15 y 16 de mayo de 2027', lugar: 'Quebrada de Humahuaca, Jujuy', dist: ['Etapa 1: 12K Salinas Grandes', 'Etapa 2: 24K Cerro de los 7 Colores'], estado: '2 etapas',
+    logo: 'https://raidandes.com/wp-content/uploads/2026/10/raidlogo.png', foto: '',
+    fondo: 'linear-gradient(135deg,#5b2a6e 0%,#b0413e 40%,#d98a3d 70%,#3f7f6b 100%)', acento: '#F6C453' }
+];
+const CALENDARIO = { nombre: 'Calendario de trail de Argentina', url: 'https://www.trailrunning.ar/calendario',
+  texto: 'Todas las carreras de trail del país, con filtros por región y distancia. Más de 50 próximas.', logo: 'https://www.trailrunning.ar/images/logo-parche.png' };
+function pintarDestacadas() {
+  const hoy = ahora().fecha;
+  const placa = d => `<div class="placa"><img src="${esc(d.logo)}" alt="${esc(d.nombre)}" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>`;
+  $('#destacadas').innerHTML = DESTACADAS.filter(d => d.hasta >= hoy).map(d => `
+    <a class="dest" href="${esc(d.url)}" target="_blank" rel="noopener" style="--fondo:${d.fondo};--acento:${d.acento}">
+      ${d.foto ? `<div class="foto" style="background-image:url('${esc(d.foto)}')"></div>` : ''}
+      <div class="in">${placa(d)}
+        <div><h3>${esc(d.nombre)}</h3><div class="datos">${esc(d.fecha)} · ${esc(d.lugar)}</div>
+          <div class="dist">${d.dist.map(x => `<b>${esc(x)}</b>`).join('')}</div></div>
+        <div class="pie-d"><span class="estado-d">${esc(d.estado)}</span><span class="ir">Ver la carrera →</span></div>
+      </div></a>`).join('') + `
+    <a class="dest" href="${esc(CALENDARIO.url)}" target="_blank" rel="noopener" style="--fondo:linear-gradient(135deg,#111,#2a2a2a);--acento:#C6F432;min-height:0">
+      <div class="in" style="min-height:0">${placa(CALENDARIO)}
+        <div><h3>${esc(CALENDARIO.nombre)}</h3><div class="datos">${esc(CALENDARIO.texto)}</div></div>
+        <div class="pie-d"><span class="estado-d">trailrunning.ar</span><span class="ir">Ver calendario →</span></div>
+      </div></a>`;
+}
+pintarDestacadas();
 // ---------- mis pagos ----------
 let misPagos = [];
 function pintarMisPagos() {

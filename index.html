@@ -172,6 +172,21 @@ nav.cinco{grid-template-columns:repeat(5,1fr)}
 .tag.av{background:#3b3a1a;color:#e9f59a}
 .vacio{color:var(--gris);margin:10px 0 0}
 label.etiqueta{display:block;margin-top:12px}
+.dest{position:relative;display:block;border-radius:var(--r);overflow:hidden;margin-bottom:14px;text-decoration:none;color:#fff;min-height:200px;
+  background:var(--fondo);border:1px solid rgba(255,255,255,.08);isolation:isolate}
+.dest .foto{position:absolute;inset:0;background-size:cover;background-position:center;z-index:-2}
+.dest::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.15) 0%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.88) 100%)}
+.dest .in{padding:16px;display:flex;flex-direction:column;gap:10px;min-height:200px;justify-content:space-between}
+.dest .placa{align-self:flex-start;background:rgba(255,255,255,.94);border-radius:12px;padding:8px 12px;height:52px;display:flex;align-items:center}
+.dest .placa img{max-height:36px;max-width:170px;display:block}
+.dest .placa span{font:900 15px "SairaBlack",sans-serif;color:#111;text-transform:uppercase}
+.dest h3{font-size:22px;color:#fff}
+.dest .datos{font-size:14px;color:#eee;margin-top:2px}
+.dest .dist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dest .dist b{font:800 12px "SairaBold",sans-serif;letter-spacing:.06em;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:4px 9px}
+.dest .pie-d{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dest .ir{font:800 13px "SairaBold",sans-serif;letter-spacing:.08em;text-transform:uppercase;background:var(--acento);color:#111;border-radius:10px;padding:9px 12px;white-space:nowrap}
+.dest .estado-d{font:700 11px "SairaBold",sans-serif;letter-spacing:.1em;text-transform:uppercase;background:rgba(0,0,0,.45);border-radius:99px;padding:5px 9px}
 .adj-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .adj-nom small{display:block;color:var(--gris);font-size:12px}
 .tag.guardado{background:#24300a;color:var(--lima)}
@@ -500,6 +515,9 @@ details.e-dia textarea{min-height:44px}
   <!-- CARRERAS -->
   <section class="vista" id="v-carreras" aria-label="Carreras">
     <h2 style="font-size:28px;margin:4px 0 6px">Carreras</h2>
+    <div class="etiqueta" style="margin:4px 0 10px">Carreras destacadas</div>
+    <div id="destacadas"></div>
+    <div class="etiqueta" style="margin:22px 0 6px">Las del equipo</div>
     <p style="margin:0 0 14px;color:#cfcfcb">Anotate en las que vas a correr y, cuando termines, cargá tu tiempo.</p>
     <div id="lista-carreras"></div>
   </section>
