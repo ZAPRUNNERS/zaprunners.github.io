@@ -507,7 +507,7 @@ const visto = k => { try { return +localStorage.getItem('zap_visto_' + k) || 0; 
 function marcarVisto(k) { try { localStorage.setItem('zap_visto_' + k, Date.now()); } catch (e) {} pintarMenu(); }
 const linkSeguro = u => /^https?:\/\//i.test(u || '') ? u : '';
 const ICO = {
-  inicio: '<path d="M7 2h11l-4 5h5l-6 7h4v8H3l4-6H2.5l5-7H5z" fill="currentColor" stroke="none"/>',
+  inicio: '<path transform="translate(2.6 2.6) scale(.1235)" d="M0,0L152,0L106,46L161,46L100,107L152,107L152,153L0,153L46,107L-9,107L52,46L0,46Z" fill="currentColor" stroke="none"/>',
   plan: '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
   avisos: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
   notas: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6"/>',
