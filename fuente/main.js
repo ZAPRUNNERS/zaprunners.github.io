@@ -659,7 +659,7 @@ function pintarCarreras() {
   };
   el.innerHTML = (prox.length ? prox.map(tarjeta).join('') : `<div class="vacio-grande">${svg('carreras')}<b>No hay carreras cargadas</b>Cuando Fabi cargue una, te vas a poder anotar acá.</div>`) +
     (pas.length ? '<div class="etiqueta" style="margin:22px 0 10px">Carreras pasadas</div>' + pas.map(tarjeta).join('') : '');
-  pintarStats();
+  pintarStats(); pintarCalendario();
   if (esAdmin) pintarCarrerasPanel();
 }
 $('#lista-carreras').addEventListener('click', async e => {
@@ -734,8 +734,59 @@ const CAL_ZAP = [
   ['Octubre', [['Huatch', 'Córdoba', ''], ['Carrera de la Secretaría', 'Jujuy', ''], ['Carrera en Cafayate', 'Cafayate, Salta', ''], ['Carrera solidaria del Hospital de Niños', 'Jujuy', '']]],
   ['Noviembre', [['Jujuy Corre', 'San Salvador de Jujuy', ''], ['Chalchani', 'Jujuy', '']]]
 ];
-$('#calendario-zap').innerHTML = CAL_ZAP.map(([mes, l]) => `<div class="cal-mes"><b>${mes.slice(0, 3)}</b><div>${l.map(([n, lugar, d]) =>
-  `<div class="cal-car"><strong>${esc(n)}</strong><small>${esc(lugar)} · ${esc(d || 'Distancias a confirmar')}</small></div>`).join('')}</div></div>`).join('');
+// Cada carrera del calendario tiene un id fijo; tildarla guarda una inscripción "cal-<id>" (mismas reglas que las carreras de Fabi).
+const slug = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const CAL_LISTA = CAL_ZAP.flatMap(([mes, l]) => l.map(([n, lugar, d]) => ({ id: 'cal-' + slug(mes + '-' + n), mes, nombre: n, lugar, dist: d })));
+const calDe = id => CAL_LISTA.find(c => c.id === id);
+function pintarCalendario() {
+  $('#calendario-zap').innerHTML = CAL_ZAP.map(([mes, l]) => `<div class="cal-mes"><b>${mes.slice(0, 3)}</b><div>${l.map(([n]) => {
+    const c = CAL_LISTA.find(x => x.mes === mes && x.nombre === n), ins = INSC.filter(i => i.carrera === c.id), mia = yo && ins.some(i => i.uid === yo.uid);
+    return `<div class="cal-car"><button class="tilde${mia ? ' on' : ''}" data-tildar="${c.id}" aria-pressed="${mia}" aria-label="Voy a ${esc(c.nombre)}">${mia ? '✓' : ''}</button>
+      <div><strong>${esc(c.nombre)}</strong><small>${esc(c.lugar)} · ${esc(c.dist || 'Distancias a confirmar')}</small>
+      ${ins.length ? `<button class="link cal-quien" data-quien="${c.id}">${ins.length} del equipo ${ins.length === 1 ? 'va' : 'van'}</button>` : ''}</div></div>`;
+  }).join('')}</div></div>`).join('');
+  pintarMisCarreras();
+  if (esAdmin) pintarQuienVa();
+}
+pintarCalendario();
+$('#calendario-zap').addEventListener('click', async e => {
+  const q = e.target.closest('[data-quien]');
+  if (q) { const c = calDe(q.dataset.quien), ins = INSC.filter(i => i.carrera === c.id).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    $('#ha-tit').textContent = c.nombre; $('#ha-lista').innerHTML = ins.map(i => `<li><span>${esc(i.nombre)}</span></li>`).join('');
+    $('#hoja-anotados').classList.add('ver'); return; }
+  const b = e.target.closest('[data-tildar]'); if (!b) return;
+  if (!nombre()) return pedirNombre(true);
+  const id = b.dataset.tildar, ref = doc(db, 'inscripciones', `${id}_${yo.uid}`), estaba = b.classList.contains('on');
+  b.classList.toggle('on', !estaba); b.textContent = estaba ? '' : '✓';
+  try {
+    if (estaba) { await deleteDoc(ref); toast('Listo, la sacaste de tus carreras'); }
+    else { await setDoc(ref, { uid: yo.uid, nombre: nombre(), carrera: id, distancia: '', tiempo: '', creado: serverTimestamp() }); toast('¡Sumada a tus carreras! ⚡'); }
+  } catch (err) { b.classList.toggle('on', estaba); b.textContent = estaba ? '✓' : ''; fallo(err); }
+});
+// Lista de carreras de una persona: las del calendario que tildó y las de Fabi en las que se anotó.
+function carrerasDe(uid) {
+  const hoy = ahora().fecha;
+  return INSC.filter(i => i.uid === uid).map(i => {
+    const c = calDe(i.carrera);
+    if (c) return { orden: CAL_ZAP.findIndex(([m]) => m === c.mes) + 100, txt: c.nombre, sub: `${c.mes} 2027 · ${c.lugar}` };
+    const k = CARRERAS.find(x => x.id === i.carrera);
+    if (k && k.fecha >= hoy) return { orden: +k.fecha.replace(/-/g, '') / 1e9, txt: k.nombre, sub: `${fechaLarga(k.fecha)}${i.distancia ? ' · ' + i.distancia : ''}` };
+    return null;
+  }).filter(Boolean).sort((a, b) => a.orden - b.orden);
+}
+function pintarMisCarreras() {
+  if (!yo) return;
+  const l = carrerasDe(yo.uid);
+  $('#mis-carreras').innerHTML = l.length ? l.map(c => `<li><span class="adj-nom"><b>${esc(c.txt)}</b><small>${esc(c.sub)}</small></span></li>`).join('')
+    : '<li class="vacio">Todavía no tildaste ninguna. Entrá a Carreras y marcá las que vas a correr.</li>';
+}
+function pintarQuienVa() {
+  const filas = CAL_LISTA.map(c => ({ c, ins: INSC.filter(i => i.carrera === c.id) })).filter(f => f.ins.length);
+  $('#p-quien').innerHTML = filas.length ? filas.map(f => `<li style="display:block"><b>${esc(f.c.nombre)}</b> <span class="tag">${f.c.mes.slice(0, 3)}</span> <span class="tag ok">${f.ins.length}</span>
+    <div style="color:#cfcfcb;margin-top:4px;font-size:14px">${f.ins.map(i => esc(i.nombre)).sort().join(', ')}</div></li>`).join('')
+    : '<li class="vacio">Todavía nadie tildó carreras del calendario.</li>';
+}
+
 // ---------- mis pagos ----------
 let misPagos = [];
 function pintarMisPagos() {
@@ -872,6 +923,8 @@ $('#p-fichas').addEventListener('click', e => {
   $('#hf-dl').innerHTML = campos.map(k => `<dt>${FICHA_TXT[k]}</dt><dd>${esc(k === 'nacimiento' && u[k] ? u[k].split('-').reverse().join('/') : (u[k] || '–'))}</dd>`).join('');
   $('#hf-chat').onclick = () => abrirChat(u.id);
   adjuntosDeFicha(u.id, $('#hf-tit').textContent);
+  const cs = carrerasDe(u.id);
+  $('#hf-car').innerHTML = cs.length ? cs.map(c => `<li><span class="adj-nom"><b>${esc(c.txt)}</b><small>${esc(c.sub)}</small></span></li>`).join('') : '<li class="vacio">No tildó ninguna todavía.</li>';
   $('#hoja-ficha').classList.add('ver');
 });
 

@@ -175,7 +175,10 @@ label.etiqueta{display:block;margin-top:12px}
 .cal-mes{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--negro-3)}
 .cal-mes:last-child{border-bottom:0}
 .cal-mes>b{font:900 15px "SairaBlack",sans-serif;color:var(--lima);text-transform:uppercase;padding-top:2px}
-.cal-car{margin-bottom:8px}.cal-car:last-child{margin-bottom:0}
+.cal-car{margin-bottom:10px;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start}.cal-car:last-child{margin-bottom:0}
+.tilde{appearance:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--gris);background:transparent;color:var(--negro);font:900 16px/1 system-ui,sans-serif;cursor:pointer;margin-top:2px;padding:0}
+.tilde.on{background:var(--lima);border-color:var(--lima);box-shadow:0 0 10px rgba(198,244,50,.5)}
+.cal-quien{padding:4px 0 0;font-size:13px}
 .cal-car strong{display:block;font-weight:700}
 .cal-car small{display:block;color:var(--gris);font-size:13px}
 .dest{position:relative;display:block;border-radius:var(--r);overflow:hidden;margin-bottom:14px;text-decoration:none;color:#fff;min-height:200px;
@@ -424,6 +427,11 @@ details.e-dia textarea{min-height:44px}
       <p style="color:var(--gris);font-size:13px;margin:12px 0 0">Tocá “Ya fui” en Inicio después de cada entreno. Queda guardado en tu cuenta.</p>
       <div class="botones"><button class="btn borde" data-ir="stats">Ver mis estadísticas</button><button class="btn borde" data-ir="ficha">Mi ficha personal</button><button class="btn borde" id="btn-nombre">Cambiar mi nombre</button></div>
     </div>
+    <div class="card">
+      <div class="etiqueta">Mis carreras</div>
+      <ul class="lista" id="mis-carreras"></ul>
+      <div class="botones"><button class="btn borde" data-ir="carreras">Ver el calendario</button></div>
+    </div>
     <div class="card" id="card-reloj">
       <div class="etiqueta">Tu reloj y el equipo</div>
       <h3 style="margin-top:6px">Tus entrenos, en el club ZAP de Strava</h3>
@@ -623,6 +631,11 @@ details.e-dia textarea{min-height:44px}
       <ul class="lista" id="p-carreras"></ul>
     </div>
     <div class="card">
+      <div class="etiqueta">Quién va a cada carrera</div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Las del calendario 2027 que cada uno tildó.</p>
+      <ul class="lista" id="p-quien"></ul>
+    </div>
+    <div class="card">
       <div class="etiqueta">Fichas de los corredores</div>
       <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Tocá un nombre para ver su ficha.</p>
       <ul class="lista" id="p-fichas"></ul>
@@ -662,6 +675,7 @@ details.e-dia textarea{min-height:44px}
 </div>
 <div class="hoja" id="hoja-ficha" role="dialog" aria-modal="true">
   <div class="caja ficha"><button class="cerrar" data-cerrar-hoja aria-label="Cerrar">×</button><h3 id="hf-tit"></h3><dl id="hf-dl"></dl>
+    <div class="etiqueta" style="margin-top:16px">Sus carreras</div><ul class="lista" id="hf-car"></ul>
     <div class="etiqueta" style="margin-top:16px">Estudios y papeles</div><ul class="lista" id="hf-adj"></ul>
     <div class="botones"><button class="btn borde" id="hf-chat">Ver mensajes</button></div></div>
 </div>
