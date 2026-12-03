@@ -140,9 +140,12 @@ function pintarModo() {
   $('#login-error').textContent = '';
 }
 $('#btn-modo').addEventListener('click', () => { modoCrear = !modoCrear; pintarModo(); });
+// El mail queda guardado en el celu para no tener que escribirlo de nuevo.
+try { const m = localStorage.getItem('zap_mail'); if (m) $('#in-mail').value = m; } catch (e) {}
 $('#form-mail').addEventListener('submit', async e => {
   e.preventDefault();
   const mail = $('#in-mail').value.trim(), pass = $('#in-pass').value;
+  try { localStorage.setItem('zap_mail', mail); } catch (e) {}
   $('#login-error').textContent = '';
   $('#btn-mail').disabled = true;
   try {
