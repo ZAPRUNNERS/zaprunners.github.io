@@ -5,11 +5,19 @@ import {
   getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut
 } from 'firebase/auth';
 import {
-  initializeFirestore, persistentLocalCache, connectFirestoreEmulator, doc, getDoc, setDoc, deleteDoc,
+  initializeFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, deleteDoc,
   onSnapshot, collection, query, where, serverTimestamp, updateDoc, getDocs, limit
 } from 'firebase/firestore';
 
 const $ = s => document.querySelector(s);
+// Si algo falla, mostramos un cartel con el error para poder mandar captura.
+function mostrarError(msg) {
+  let el = document.getElementById('error-app');
+  if (!el) { el = document.createElement('div'); el.id = 'error-app'; el.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:99;background:#ff8a7a;color:#111;padding:12px 14px;border-radius:12px;font:600 13px system-ui,sans-serif'; document.body.appendChild(el); el.onclick = () => el.remove(); }
+  el.textContent = 'Error: ' + String(msg).slice(0, 220) + ' (tocá para cerrar y mandale captura a Germán)';
+}
+addEventListener('error', e => mostrarError(e.message));
+addEventListener('unhandledrejection', e => mostrarError((e.reason && (e.reason.code || e.reason.message)) || e.reason));
 const CFG = window.ZAP_CONFIG || {};
 const EMU = new URLSearchParams(location.search).has('emu');
 const TZ = 'America/Argentina/Jujuy';
@@ -21,7 +29,8 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const app = initializeApp(CFG.firebase || {});
 const auth = getAuth(app);
 auth.languageCode = 'es';
-const db = initializeFirestore(app, EMU ? {} : { localCache: persistentLocalCache() });
+// Sin caché en el celu: con varias pestañas abiertas (cada link de WhatsApp abre una) la caché de Safari puede trabar la app.
+const db = initializeFirestore(app, {});
 if (EMU) {
   connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true });
   connectFirestoreEmulator(db, location.hostname, 8080);

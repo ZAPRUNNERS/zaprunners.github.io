@@ -1,6 +1,6 @@
-// Guarda la app en el celu para que abra rápido y funcione con poca señal.
-// Muestra lo guardado y en segundo plano busca la versión nueva.
-const VERSION = 'zap-v6';
+// Guarda la app en el celu para que abra aunque no haya señal.
+// Siempre busca primero la versión nueva; si no hay señal, usa la guardada.
+const VERSION = 'zap-v7';
 const BASE = [
   './', './index.html', './app.js', './firebase-config.js', './datos.json', './manifest.webmanifest',
   './icons/logo-horizontal.svg', './icons/icon-192.png', './icons/icon-512.png',
@@ -18,9 +18,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/__/')) return;
-  e.respondWith(caches.open(VERSION).then(async c => {
-    const hit = await c.match(e.request, { ignoreSearch: true });
-    const red = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
-    return hit || red;
-  }));
+  e.respondWith(caches.open(VERSION).then(c =>
+    fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })
+      .catch(() => c.match(e.request, { ignoreSearch: true }))
+  ));
 });
