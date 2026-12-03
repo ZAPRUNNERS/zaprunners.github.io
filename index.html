@@ -177,7 +177,8 @@ label.etiqueta{display:block;margin-top:12px}
 .dest .foto{position:absolute;inset:0;background-size:cover;background-position:center;z-index:-2}
 .dest::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.15) 0%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.88) 100%)}
 .dest .in{padding:16px;display:flex;flex-direction:column;gap:10px;min-height:200px;justify-content:space-between}
-.dest .placa{align-self:flex-start;background:rgba(255,255,255,.94);border-radius:12px;padding:8px 12px;height:52px;display:flex;align-items:center}
+.dest .placa{align-self:flex-start;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:8px 12px;height:56px;display:flex;align-items:center}
+.dest .placa.clara{background:rgba(255,255,255,.94)}
 .dest .placa img{max-height:36px;max-width:170px;display:block}
 .dest .placa span{font:900 15px "SairaBlack",sans-serif;color:#111;text-transform:uppercase}
 .dest h3{font-size:22px;color:#fff}
