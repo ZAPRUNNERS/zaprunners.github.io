@@ -172,6 +172,12 @@ nav.cinco{grid-template-columns:repeat(5,1fr)}
 .tag.av{background:#3b3a1a;color:#e9f59a}
 .vacio{color:var(--gris);margin:10px 0 0}
 label.etiqueta{display:block;margin-top:12px}
+.cal-mes{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--negro-3)}
+.cal-mes:last-child{border-bottom:0}
+.cal-mes>b{font:900 15px "SairaBlack",sans-serif;color:var(--lima);text-transform:uppercase;padding-top:2px}
+.cal-car{margin-bottom:8px}.cal-car:last-child{margin-bottom:0}
+.cal-car strong{display:block;font-weight:700}
+.cal-car small{display:block;color:var(--gris);font-size:13px}
 .dest{position:relative;display:block;border-radius:var(--r);overflow:hidden;margin-bottom:14px;text-decoration:none;color:#fff;min-height:200px;
   background:var(--fondo);border:1px solid rgba(255,255,255,.08);isolation:isolate}
 .dest .foto{position:absolute;inset:0;background-size:cover;background-position:center;z-index:-2}
@@ -518,6 +524,9 @@ details.e-dia textarea{min-height:44px}
     <h2 style="font-size:28px;margin:4px 0 6px">Carreras</h2>
     <div class="etiqueta" style="margin:4px 0 10px">Carreras destacadas</div>
     <div id="destacadas"></div>
+    <div class="etiqueta" style="margin:22px 0 6px">Calendario 2027 del equipo</div>
+    <p style="margin:0 0 12px;color:#cfcfcb">Las carreras que tenemos en la mira. Cuando haya fecha exacta, Fabi las carga abajo para que te anotes.</p>
+    <div class="card" style="padding:6px 16px"><div id="calendario-zap"></div></div>
     <div class="etiqueta" style="margin:22px 0 6px">Las del equipo</div>
     <p style="margin:0 0 14px;color:#cfcfcb">Anotate en las que vas a correr y, cuando termines, cargá tu tiempo.</p>
     <div id="lista-carreras"></div>

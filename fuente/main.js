@@ -722,6 +722,20 @@ function pintarDestacadas() {
       </div></a>`;
 }
 pintarDestacadas();
+
+// ---------- calendario 2027 del equipo (lista de Germán, 3/12/2026; fechas y distancias exactas cuando se confirmen) ----------
+const CAL_ZAP = [
+  ['Marzo', [['New Balance Salta', 'Salta', '21K']]],
+  ['Abril', [['Trail León (Secretaría de Gobierno)', 'León, Jujuy', '']]],
+  ['Mayo', [['Champa Ultra Race', 'Córdoba', '10K, 16K, 24K, 30K, 42K y 60K']]],
+  ['Junio', [['Running Trip', 'Salta', ''], ['Nono Trail Run', 'Nono, Córdoba', '12K, 23K, 42K y 60K']]],
+  ['Agosto', [['Carrera de la Secretaría', 'Jujuy', ''], ['Media Maratón de Buenos Aires', 'Ciudad de Buenos Aires', '21K']]],
+  ['Septiembre', [['Lomas Trail', 'Monterrico, Jujuy', '']]],
+  ['Octubre', [['Huatch', 'Córdoba', ''], ['Carrera de la Secretaría', 'Jujuy', ''], ['Carrera en Cafayate', 'Cafayate, Salta', ''], ['Carrera solidaria del Hospital de Niños', 'Jujuy', '']]],
+  ['Noviembre', [['Jujuy Corre', 'San Salvador de Jujuy', ''], ['Chalchani', 'Jujuy', '']]]
+];
+$('#calendario-zap').innerHTML = CAL_ZAP.map(([mes, l]) => `<div class="cal-mes"><b>${mes.slice(0, 3)}</b><div>${l.map(([n, lugar, d]) =>
+  `<div class="cal-car"><strong>${esc(n)}</strong><small>${esc(lugar)} · ${esc(d || 'Distancias a confirmar')}</small></div>`).join('')}</div></div>`).join('');
 // ---------- mis pagos ----------
 let misPagos = [];
 function pintarMisPagos() {
