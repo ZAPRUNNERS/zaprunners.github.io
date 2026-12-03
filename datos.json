@@ -1,0 +1,26 @@
+{
+  "_ayuda": "Este es el único archivo que hay que tocar para cambiar lo que dice la app. Cambiá solo lo que está entre comillas después de los dos puntos.",
+
+  "aviso": "Se entrena aunque llueva. Traé agua y algo de abrigo para después.",
+
+  "semana": "Semana del 7 al 11 de diciembre",
+  "plan": [
+    { "dia": "Lunes",  "titulo": "Rodaje y técnica",   "detalle": "Entrada en calor, ejercicios de técnica de carrera y 30 minutos de trote suave." },
+    { "dia": "Martes", "titulo": "Funcional y fuerza", "detalle": "Circuito de fuerza con el propio peso y core. Cerramos con elongación." },
+    { "dia": "Jueves", "titulo": "Pasadas",            "detalle": "Entrada en calor y pasadas en la pista, cada uno a su ritmo. Fabi arma los grupos." }
+  ],
+
+  "cuota": "$35.000",
+  "cuota_aclaracion": "por mes",
+  "promo_enero": "Inscribite en enero y pagás solo $25.000",
+  "promo_enero_hasta": "2027-01-31",
+  "link_mercadopago": "",
+
+  "whatsapp": "5493885705239",
+  "instagram": "zap.runners",
+  "facebook": "",
+  "strava": "",
+
+  "lugar": "Pista de atletismo de Palpalá, junto a la cancha de hockey, en las tribunitas.",
+  "mapa": "https://maps.app.goo.gl/bwqkvwa8uszUjLry7"
+}

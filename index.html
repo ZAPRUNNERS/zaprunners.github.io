@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ZAP Runners</title>
+<meta name="description" content="La app del equipo ZAP Runners de Palpalá.">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ZAP">
+<style>
+@font-face{font-family:"SairaBlack";src:url(fonts/Saira-Black-SemiExpanded.ttf) format("truetype");font-weight:900;font-display:swap}
+@font-face{font-family:"SairaBold";src:url(fonts/Saira-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
+:root{
+  --negro:#111111; --negro-2:#1b1b1b; --negro-3:#262626; --lima:#C6F432; --crema:#F4F4F2; --gris:#9a9a9a;
+  --r:18px; --pad:16px;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--negro);color:var(--crema)}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh;padding-bottom:calc(84px + var(--safe-b))}
+h1,h2,h3,.titulo{font-family:"SairaBlack","SairaBold",system-ui,sans-serif;font-weight:900;letter-spacing:.01em;margin:0;line-height:1.05;text-transform:uppercase}
+.etiqueta{font-family:"SairaBold",system-ui,sans-serif;font-weight:700;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gris)}
+a{color:inherit}
+header{position:sticky;top:0;z-index:5;background:rgba(17,17,17,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:calc(10px + var(--safe-t)) var(--pad) 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--negro-3)}
+header img{height:34px;display:block}
+main{max-width:560px;margin:0 auto;padding:var(--pad)}
+.vista{display:none;animation:entra .25s ease}
+.vista.activa{display:block}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--negro-2);border:1px solid var(--negro-3);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.card.lima{background:var(--lima);color:var(--negro);border-color:var(--lima)}
+.card.lima .etiqueta{color:rgba(17,17,17,.65)}
+.card.crema{background:var(--crema);color:var(--negro);border-color:var(--crema)}
+.card.crema .etiqueta{color:#555}
+.proximo h2{font-size:44px;margin:6px 0 2px}
+.proximo .hora{font-family:"SairaBlack",sans-serif;font-size:22px}
+.proximo .falta{margin-top:8px;font-weight:600}
+.botones{display:grid;gap:10px;margin-top:14px}
+.btn{appearance:none;border:0;border-radius:14px;padding:15px 16px;font:700 16px/1.1 "SairaBold",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;
+  display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;cursor:pointer;width:100%;min-height:52px}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.negro{background:var(--negro);color:var(--lima)}
+.btn.lima{background:var(--lima);color:var(--negro)}
+.btn.borde{background:transparent;color:var(--crema);border:1.5px solid var(--negro-3)}
+.card.lima .btn.borde,.card.crema .btn.borde{color:var(--negro);border-color:rgba(17,17,17,.3)}
+.btn:active{transform:scale(.98)}
+.fila{display:flex;gap:12px;align-items:flex-start}
+.fila .ico{width:40px;height:40px;border-radius:12px;background:var(--negro-3);display:grid;place-items:center;flex:none;color:var(--lima)}
+.fila .ico svg{width:22px;height:22px}
+.fila p{margin:2px 0 0;color:#cfcfcb}
+h3{font-size:20px}
+.dias{display:flex;gap:8px;margin-top:12px}
+.dia{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--negro-3);font:700 14px "SairaBold",sans-serif;letter-spacing:.06em}
+.dia.hoy{background:var(--lima);color:var(--negro)}
+.plan-dia{position:relative;padding-left:16px}
+.plan-dia::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;border-radius:4px;background:var(--negro-3)}
+.plan-dia.hoy::before{background:var(--lima)}
+.plan-dia h3{margin:4px 0 6px}
+.plan-dia p{margin:0;color:#cfcfcb}
+.chip{display:inline-block;background:var(--lima);color:var(--negro);border-radius:99px;padding:3px 10px;font:700 11px "SairaBold",sans-serif;letter-spacing:.12em;text-transform:uppercase;margin-left:8px;vertical-align:middle}
+.precio{font-family:"SairaBlack",sans-serif;font-size:52px;line-height:1;margin:8px 0 0}
+.promo{display:flex;gap:12px;align-items:center}
+.promo .grande{font-family:"SairaBlack",sans-serif;font-size:30px;line-height:1;min-width:76px;color:var(--lima)}
+.card.lima .promo .grande{color:var(--negro)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:var(--negro-3);border-radius:14px;padding:12px}
+.stat b{display:block;font-family:"SairaBlack",sans-serif;font-size:34px;color:var(--lima);line-height:1.1}
+.semanas{display:flex;gap:6px;margin-top:14px}
+.semanas span{flex:1;height:28px;border-radius:7px;background:var(--negro-3)}
+.semanas span.on{background:var(--lima)}
+.semanas span.medio{background:rgba(198,244,50,.45)}
+.leyenda{display:flex;justify-content:space-between;font-size:12px;color:var(--gris);margin-top:6px}
+.links a{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--negro-3);text-decoration:none;font-weight:600}
+.links a:last-child{border-bottom:0}
+.links svg{width:22px;height:22px;color:var(--lima)}
+.links small{display:block;color:var(--gris);font-weight:400}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(17,17,17,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--negro-3);
+  display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + var(--safe-b))}
+nav button{appearance:none;background:none;border:0;color:var(--gris);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font:700 11px "SairaBold",sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border-radius:12px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current="page"]{color:var(--lima)}
+.instalar{display:none}
+.instalar.ver{display:block}
+.pasos{margin:10px 0 0;padding-left:20px}
+.pasos li{margin:6px 0}
+.cerrar{float:right;background:none;border:0;color:inherit;font-size:22px;line-height:1;cursor:pointer;padding:0 0 0 10px}
+.hoja{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+.hoja.ver{display:flex}
+.hoja .caja{background:var(--negro-2);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:22px var(--pad) calc(22px + var(--safe-b));border-top:1px solid var(--negro-3)}
+input[type=text]{width:100%;padding:14px;border-radius:12px;border:1.5px solid var(--negro-3);background:var(--negro);color:var(--crema);font:16px system-ui,sans-serif;margin:12px 0}
+input[type=text]:focus{outline:2px solid var(--lima);border-color:transparent}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--lima);color:var(--negro);padding:12px 18px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;z-index:12;pointer-events:none;width:max-content;max-width:calc(100% - 32px);text-align:center}
+.toast.ver{opacity:1;transform:translateX(-50%)}
+.pie{text-align:center;color:var(--gris);font-size:12px;margin:24px 0 8px}
+.oculto{display:none!important}
+.semsel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 6px}
+.semsel button{appearance:none;flex:none;border:1.5px solid var(--negro-3);background:var(--negro);color:var(--crema);border-radius:12px;padding:9px 12px;font:700 13px "SairaBold",sans-serif;letter-spacing:.04em;cursor:pointer;text-align:left;line-height:1.25}
+.semsel button small{display:block;font:500 12px system-ui,sans-serif;color:var(--gris);letter-spacing:0}
+.semsel button[aria-pressed="true"]{background:var(--lima);color:var(--negro);border-color:var(--lima)}
+.semsel button[aria-pressed="true"] small{color:rgba(17,17,17,.7)}
+.semsel .punto{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lima);margin-left:6px;vertical-align:middle}
+.semsel button[aria-pressed="true"] .punto{background:var(--negro)}
+#login{display:none;min-height:100dvh;padding:calc(40px + var(--safe-t)) var(--pad) calc(30px + var(--safe-b));max-width:460px;margin:0 auto;flex-direction:column;justify-content:center}
+body.sin-sesion #login{display:flex}
+body.sin-sesion header,body.sin-sesion main,body.sin-sesion nav{display:none}
+body.cargando header,body.cargando main,body.cargando nav{visibility:hidden}
+#login .logo{width:240px;margin:0 auto 30px;display:block}
+#login h1{font-size:34px;text-align:center}
+#login .sub{text-align:center;color:#cfcfcb;margin:8px 0 24px}
+.btn.blanco{background:#fff;color:#1f1f1f;text-transform:none;letter-spacing:0;font:600 16px system-ui,sans-serif}
+.o{display:flex;align-items:center;gap:12px;color:var(--gris);margin:20px 0 6px;font-size:13px}
+.o::before,.o::after{content:"";flex:1;height:1px;background:var(--negro-3)}
+input[type=email],input[type=password],textarea{width:100%;padding:14px;border-radius:12px;border:1.5px solid var(--negro-3);background:var(--negro);color:var(--crema);font:16px system-ui,sans-serif;margin:6px 0}
+textarea{min-height:74px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--lima);border-color:transparent}
+.link{background:none;border:0;color:var(--lima);font:600 15px system-ui,sans-serif;padding:10px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.error{color:#ff8a7a;font-size:14px;min-height:20px;margin:6px 0 0}
+.estado{margin-top:10px;font-weight:600;font-size:15px}
+nav.cinco{grid-template-columns:repeat(5,1fr)}
+.lista{list-style:none;margin:10px 0 0;padding:0}
+.lista li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--negro-3)}
+.lista li:last-child{border-bottom:0}
+.lista .n{font-family:"SairaBlack",sans-serif;color:var(--lima);font-size:20px}
+.mini{appearance:none;border:0;border-radius:10px;padding:8px 12px;font:700 12px "SairaBold",sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.mini.lima{background:var(--lima);color:var(--negro)}
+.mini.gris{background:var(--negro-3);color:var(--crema)}
+.tag{font:700 11px "SairaBold",sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:5px 9px;border-radius:99px;background:var(--negro-3);color:var(--gris);white-space:nowrap}
+.tag.ok{background:var(--lima);color:var(--negro)}
+.tag.av{background:#3b3a1a;color:#e9f59a}
+.vacio{color:var(--gris);margin:10px 0 0}
+label.etiqueta{display:block;margin-top:12px}
+</style>
+</head>
+<body class="cargando">
+<section id="login" aria-label="Entrar">
+  <img class="logo" src="icons/logo-horizontal.svg" alt="ZAP Runners">
+  <h1 id="login-tit">Entrá al equipo</h1>
+  <p class="sub" id="login-sub">Con tu cuenta de Google o con tu mail.</p>
+  <button class="btn blanco" id="btn-google">
+    <svg viewBox="0 0 48 48" width="20" height="20"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+    Entrar con Google
+  </button>
+  <div class="o">o con tu mail</div>
+  <form id="form-mail" novalidate>
+    <input type="email" id="in-mail" autocomplete="email" placeholder="Tu mail" required>
+    <input type="password" id="in-pass" autocomplete="current-password" placeholder="Contraseña (mínimo 6)" required minlength="6">
+    <div class="botones" style="margin-top:8px"><button class="btn lima" type="submit" id="btn-mail">Entrar</button></div>
+  </form>
+  <p class="error" id="login-error" role="alert"></p>
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
+    <button class="link" id="btn-modo">Es mi primera vez: crear cuenta</button>
+    <button class="link" id="btn-olvide">Me olvidé la contraseña</button>
+  </div>
+</section>
+<header>
+  <img src="icons/logo-horizontal.svg" alt="ZAP Runners">
+  <span class="etiqueta">Palpalá</span>
+</header>
+
+<main>
+  <!-- INICIO -->
+  <section class="vista activa" id="v-inicio" aria-label="Inicio">
+    <div class="card lima proximo">
+      <div class="etiqueta" id="prox-etq">Próximo entreno</div>
+      <h2 id="prox-dia">—</h2>
+      <div class="hora">20:00 h</div>
+      <div class="falta" id="prox-falta"></div>
+      <div class="botones">
+        <a class="btn negro" id="btn-voy" href="#">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h11l-4 5h5l-6 7h4v8H3l4-6H2.5l5-7H5z"/></svg>
+          Voy al entreno
+        </a>
+        <button class="btn borde" id="btn-fui">Ya fui: sumar a mi constancia</button>
+      </div>
+      <div class="estado" id="voy-estado"></div>
+    </div>
+
+    <div class="card instalar" id="instalar">
+      <button class="cerrar" id="instalar-cerrar" aria-label="Cerrar">×</button>
+      <div class="etiqueta">Tené ZAP en tu pantalla</div>
+      <h3 style="margin-top:6px">Instalá la app</h3>
+      <div id="instalar-android" class="oculto">
+        <p>Queda como una app más, con el rayo de ícono.</p>
+        <button class="btn lima" id="btn-instalar">Instalar</button>
+      </div>
+      <ol class="pasos oculto" id="instalar-ios">
+        <li>Tocá el botón <b>Compartir</b> de Safari (el cuadrado con la flecha para arriba).</li>
+        <li>Elegí <b>Agregar a inicio</b>.</li>
+        <li>Tocá <b>Agregar</b>. Listo, ya tenés el rayo en tu pantalla.</li>
+      </ol>
+      <ol class="pasos oculto" id="instalar-otro">
+        <li>Abrí este link en <b>Chrome</b> (Android) o <b>Safari</b> (iPhone).</li>
+        <li>En el menú, elegí <b>Instalar app</b> o <b>Agregar a inicio</b>.</li>
+      </ol>
+    </div>
+
+    <div class="card" id="card-aviso">
+      <div class="etiqueta">Aviso de Fabi</div>
+      <p id="aviso" style="margin:8px 0 0;font-size:17px"></p>
+    </div>
+
+    <div class="card">
+      <div class="etiqueta">Cuándo entrenamos</div>
+      <div class="dias" id="dias">
+        <div class="dia" data-d="1">LUN</div><div class="dia" data-d="2">MAR</div><div class="dia" data-d="4">JUE</div>
+      </div>
+      <p style="margin:12px 0 0;color:#cfcfcb">Lunes, martes y jueves a las 20:00.</p>
+    </div>
+
+    <div class="card">
+      <div class="fila">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+        <div><div class="etiqueta">Dónde</div><p id="lugar"></p></div>
+      </div>
+      <div class="botones"><a class="btn borde" id="btn-mapa" target="_blank" rel="noopener">Cómo llegar</a></div>
+    </div>
+  </section>
+
+  <!-- PLAN -->
+  <section class="vista" id="v-plan" aria-label="Plan de la semana">
+    <div class="etiqueta" style="margin:4px 0 6px">Plan de la semana</div>
+    <h2 style="font-size:28px;margin-bottom:12px" id="semana"></h2>
+    <div class="semsel" id="semsel"></div>
+    <div id="plan"></div>
+    <p class="pie">El plan lo arma Fabi. Cada uno lo hace a su ritmo.</p>
+  </section>
+
+  <!-- CUOTA -->
+  <section class="vista" id="v-cuota" aria-label="Cuota y promos">
+    <div class="card crema">
+      <div class="etiqueta">Cuota mensual</div>
+      <div class="precio" id="cuota"></div>
+      <div id="cuota-acl" style="font-weight:600"></div>
+      <div class="botones">
+        <a class="btn negro" id="btn-pagar" target="_blank" rel="noopener">Pagar la cuota</a>
+        <button class="btn borde" id="btn-pague">Ya pagué, avisarle a Fabi</button>
+      </div>
+      <div class="estado" id="pago-estado"></div>
+    </div>
+    <div class="card lima oculto" id="card-enero">
+      <div class="promo"><div class="grande">ENE</div><div><div class="etiqueta">Promo enero</div><b id="promo-enero" style="font-size:18px"></b><div style="font-size:14px;margin-top:2px">Vale también para los que ya están en el grupo.</div></div></div>
+    </div>
+    <div class="card">
+      <div class="promo"><div class="grande">1ª</div><div><div class="etiqueta">Para los nuevos</div><b style="font-size:18px">La primera clase es gratis</b></div></div>
+    </div>
+  </section>
+
+  <!-- YO / EQUIPO -->
+  <section class="vista" id="v-yo" aria-label="Mi constancia y contacto">
+    <div class="card">
+      <div class="etiqueta">Mi constancia</div>
+      <h3 style="margin-top:6px" id="hola">Hola</h3>
+      <div class="stats">
+        <div class="stat"><b id="st-mes">0</b>entrenos este mes</div>
+        <div class="stat"><b id="st-total">0</b>entrenos en total</div>
+      </div>
+      <div class="semanas" id="semanas"></div>
+      <div class="leyenda"><span>hace 8 semanas</span><span>esta semana</span></div>
+      <p style="color:var(--gris);font-size:13px;margin:12px 0 0">Tocá “Ya fui” en Inicio después de cada entreno. Queda guardado en tu cuenta.</p>
+      <div class="botones"><button class="btn borde" id="btn-nombre">Cambiar mi nombre</button></div>
+    </div>
+    <div class="card">
+      <div class="etiqueta">Tu reloj y el equipo</div>
+      <h3 style="margin-top:6px">Tus entrenos, en el club ZAP de Strava</h3>
+      <ol class="pasos">
+        <li>Conectá tu reloj a Strava una sola vez desde la app del reloj (Garmin Connect, Coros, Polar, Suunto, Amazfit o Salud en iPhone).</li>
+        <li>Unite al club <b>ZAP Runners</b> en Strava.</li>
+        <li>Listo: cada entreno y cada carrera se suben solos y aparecen en el club.</li>
+      </ol>
+      <p class="oculto" id="strava-sin-link" style="margin:10px 0 0;color:var(--gris);font-size:14px">Pedile a Fabi el link del club.</p>
+      <div class="botones"><a class="btn lima" id="btn-strava" target="_blank" rel="noopener">Ir al club en Strava</a></div>
+    </div>
+    <div class="card links" id="links"></div>
+    <div class="botones"><button class="btn borde" id="btn-salir">Cerrar sesión</button></div>
+    <p class="pie" id="pie-cuenta">ZAP Runners · Palpalá, Jujuy</p>
+  </section>
+
+  <!-- PANEL DE FABI -->
+  <section class="vista" id="v-fabi" aria-label="Panel de la coach">
+    <div class="etiqueta" style="margin:4px 0 6px">Panel de la coach</div>
+    <h2 style="font-size:28px;margin-bottom:16px">Hola, Fabi</h2>
+    <div class="card lima">
+      <div class="etiqueta" id="p-voy-tit">Próximo entreno</div>
+      <h3 style="margin-top:4px"><span id="p-voy-n">0</span> avisaron que van</h3>
+      <ul class="lista" id="p-voy"></ul>
+    </div>
+    <div class="card">
+      <div class="etiqueta">Asistencia de <span id="p-mes-nom"></span></div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Cuenta los “Ya fui” de cada uno.</p>
+      <ul class="lista" id="p-asist"></ul>
+    </div>
+    <div class="card">
+      <div class="etiqueta">Cuotas de <span class="p-mes-nom2"></span></div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px"><span id="p-pagos-ok">0</span> confirmadas de <span id="p-pagos-tot">0</span>. Tocá “Confirmar” cuando te llegue la plata.</p>
+      <ul class="lista" id="p-pagos"></ul>
+    </div>
+    <div class="card">
+      <div class="etiqueta">Aviso del día</div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Aparece arriba de todo en Inicio. Dejalo vacío para sacarlo.</p>
+      <textarea id="e-aviso" aria-label="Aviso"></textarea>
+      <div class="botones"><button class="btn lima" id="btn-guardar-aviso">Guardar aviso</button></div>
+    </div>
+    <div class="card" id="card-semanas">
+      <div class="etiqueta">Entrenamientos de las semanas</div>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Elegí la semana, escribí qué se hace cada día y guardá. Podés dejar cargadas varias semanas.</p>
+      <div class="semsel" id="e-semsel"></div>
+      <div id="e-plan"></div>
+      <div class="botones"><button class="btn lima" id="btn-guardar-plan">Guardar esta semana</button></div>
+    </div>
+  </section>
+</main>
+
+<nav aria-label="Secciones">
+  <button data-v="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h11l-4 5h5l-6 7h4v8H3l4-6H2.5l5-7H5z"/></svg>Inicio</button>
+  <button data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Plan</button>
+  <button data-v="cuota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="5.5" width="19" height="13" rx="3"/><circle cx="12" cy="12" r="2.5"/></svg>Cuota</button>
+  <button data-v="fabi" class="oculto" id="nav-fabi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Fabi</button>
+  <button data-v="yo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Yo</button>
+</nav>
+
+<div class="hoja" id="hoja-nombre" role="dialog" aria-modal="true" aria-labelledby="hoja-tit">
+  <div class="caja">
+    <h3 id="hoja-tit">¿Cómo te llamás?</h3>
+    <p style="margin:6px 0 0;color:#cfcfcb">Así Fabi sabe quién avisa. Lo pedimos una sola vez.</p>
+    <input type="text" id="in-nombre" autocomplete="given-name" placeholder="Tu nombre">
+    <button class="btn lima" id="btn-guardar-nombre">Listo</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="firebase-config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
