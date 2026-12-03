@@ -105,6 +105,14 @@ const cuandoTxt = p => p.i === 0 ? 'hoy' : p.i === 1 ? 'mañana' : `el ${NOMBRES
 // ---------- utilidades ----------
 const wa = txt => `https://wa.me/${D.whatsapp}?text=${encodeURIComponent(txt)}`;
 const nombre = () => (perfil && perfil.nombre) || '';
+// Saludo arriba a la derecha según la hora de Jujuy: buen día / buenas tardes / buenas noches + nombre.
+function pintarSaludo() {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+  const s = h >= 6 && h < 12 ? 'Buen día' : h >= 12 && h < 20 ? 'Buenas tardes' : 'Buenas noches';
+  const n = nombre().trim().split(/\s+/)[0] || '';
+  $('#saludo').textContent = n ? s + ', ' + n : s;
+}
+setInterval(pintarSaludo, 60000); pintarSaludo();
 function toast(t) {
   const el = $('#toast'); el.textContent = t; el.classList.add('ver');
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('ver'), 2400);
@@ -186,6 +194,7 @@ $('#btn-guardar-nombre').addEventListener('click', async () => {
   const n = $('#in-nombre').value.trim().slice(0, 40);
   if (!n) { $('#in-nombre').focus(); return; }
   perfil = { ...(perfil || {}), nombre: n, email: (yo.email || '').toLowerCase() };
+  pintarSaludo();
   $('#hoja-nombre').classList.remove('ver');
   pintarYo();
   try { await setDoc(doc(db, 'usuarios', yo.uid), { nombre: n, email: perfil.email, creado: perfil.creado || serverTimestamp() }); }
@@ -487,6 +496,7 @@ onAuthStateChanged(auth, async user => {
   document.querySelector('nav').classList.toggle('cinco', esAdmin);
 
   try { const s = await getDoc(doc(db, 'usuarios', user.uid)); perfil = s.exists() ? s.data() : null; } catch (e) { perfil = null; }
+  pintarSaludo();
   if (!nombre()) pedirNombre(true);
   pintarYo(); pintarDatos();
 
