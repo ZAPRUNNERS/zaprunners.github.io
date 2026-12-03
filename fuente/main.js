@@ -127,7 +127,11 @@ function toast(t) {
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('ver'), 2400);
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function fallo(e) { console.error(e); toast(navigator.onLine ? 'No se pudo guardar. Probá de nuevo.' : 'Sin señal. Se guarda cuando vuelva.'); }
+function fallo(e) {
+  console.error(e);
+  if (e && e.code === 'permission-denied') { toast('No se pudo guardar: falta actualizar la app en Firebase. Avisale a Germán.'); return; }
+  toast(navigator.onLine ? 'No se pudo guardar. Probá de nuevo.' : 'Sin señal. Se guarda cuando vuelva.');
+}
 
 // ---------- login ----------
 let modoCrear = false;
@@ -609,10 +613,17 @@ $('#btn-msj').addEventListener('click', async () => {
 // ---------- ficha personal ----------
 const FICHA = ['apellido', 'nacimiento', 'telefono', 'grupo', 'objetivo', 'salud', 'obra', 'talle', 'emergencia'];
 const FICHA_TXT = { apellido: 'Apellido', nacimiento: 'Nacimiento', telefono: 'Teléfono', grupo: 'Grupo', objetivo: 'Objetivo', salud: 'Salud', obra: 'Obra social', talle: 'Talle', emergencia: 'Emergencia', email: 'Mail' };
+let fichaEditando = false;
+// Con la ficha cargada se muestra un recuadro lima chiquito; el formulario aparece solo al tocar "Editar".
 function llenarFicha() {
   $('#f-nombre').value = nombre();
   FICHA.forEach(k => { $('#f-' + k).value = (perfil && perfil[k]) || ''; });
+  const cargada = !!(perfil && FICHA.some(k => perfil[k]));
+  $('#ficha-resumen').classList.toggle('oculto', !cargada || fichaEditando);
+  $('#ficha-form').classList.toggle('oculto', cargada && !fichaEditando);
+  if (cargada) $('#ficha-resumen-txt').textContent = [[nombre(), perfil.apellido].filter(Boolean).join(' '), perfil.grupo && 'Grupo ' + perfil.grupo, perfil.emergencia && 'Emergencia cargada'].filter(Boolean).join(' · ');
 }
+$('#btn-ficha-editar').addEventListener('click', () => { fichaEditando = true; llenarFicha(); });
 $('#btn-ficha').addEventListener('click', async () => {
   const n = $('#f-nombre').value.trim().slice(0, 40);
   if (!n) { $('#f-nombre').focus(); toast('Poné tu nombre'); return; }
@@ -621,6 +632,7 @@ $('#btn-ficha').addEventListener('click', async () => {
   try {
     await setDoc(doc(db, 'usuarios', yo.uid), { ...datos, creado: (perfil && perfil.creado) || serverTimestamp() }, { merge: true });
     perfil = { ...(perfil || {}), ...datos }; pintarSaludo(); pintarYo(); pintarPlan();
+    fichaEditando = false; llenarFicha(); scrollTo({ top: 0, behavior: 'smooth' });
     toast('Ficha guardada ⚡');
   } catch (err) { fallo(err); }
 });
@@ -924,7 +936,7 @@ const VISTO_DE = { avisos: 'notificacion', notas: 'nota', cartelera: 'cartelera'
 function ir(v) {
   if (!VISTAS.includes(v) || (v === 'fabi' && !esAdmin)) v = 'inicio';
   vistaActual = v;
-  if (v === 'ficha') llenarFicha();
+  if (v === 'ficha') { fichaEditando = false; llenarFicha(); }
   if (v === 'stats') pintarStats();
   // Al salir de una sección, lo que había quedó visto (así el "NUEVO" se ve mientras está adentro).
   if (ir.ant && VISTO_DE[ir.ant] && ir.ant !== v) { marcarVisto(VISTO_DE[ir.ant]); pintarPubs(); }
@@ -983,7 +995,7 @@ onAuthStateChanged(auth, async user => {
   document.querySelector('nav').classList.toggle('cinco', esAdmin);
 
   try { const s = await getDoc(doc(db, 'usuarios', user.uid)); perfil = s.exists() ? s.data() : null; } catch (e) { perfil = null; }
-  pintarSaludo();
+  pintarSaludo(); llenarFicha();
   if (!nombre()) pedirNombre(true);
   pintarYo(); pintarDatos(); pintarMenu(); pintarPubs(); pintarChat(); pintarCarreras(); pintarMisPagos();
 

@@ -454,7 +454,13 @@ details.e-dia textarea{min-height:44px}
   <section class="vista" id="v-ficha" aria-label="Ficha personal">
     <h2 style="font-size:28px;margin:4px 0 6px">Ficha personal</h2>
     <p style="margin:0 0 14px;color:#cfcfcb">Solo la ven vos y Fabi. Le sirve para cuidarte y armar tu plan.</p>
-    <div class="card">
+    <div class="card lima oculto" id="ficha-resumen" style="padding:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div style="min-width:0"><b>✓ Tu ficha está completa</b><div id="ficha-resumen-txt" style="font-size:14px;margin-top:2px"></div></div>
+        <button class="mini" id="btn-ficha-editar" style="background:var(--negro);color:var(--lima);flex:none">Editar</button>
+      </div>
+    </div>
+    <div class="card" id="ficha-form">
       <div class="dos">
         <div class="campo"><label for="f-nombre">Nombre</label><input type="text" id="f-nombre" maxlength="40"></div>
         <div class="campo"><label for="f-apellido">Apellido</label><input type="text" id="f-apellido" maxlength="60"></div>
