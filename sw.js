@@ -1,6 +1,6 @@
 // Guarda la app en el celu para que abra aunque no haya señal.
 // Siempre busca primero la versión nueva; si no hay señal, usa la guardada.
-const VERSION = 'zap-v7';
+const VERSION = 'zap-v8';
 const BASE = [
   './', './index.html', './app.js', './firebase-config.js', './datos.json', './manifest.webmanifest',
   './icons/logo-horizontal.svg', './icons/icon-192.png', './icons/icon-512.png',

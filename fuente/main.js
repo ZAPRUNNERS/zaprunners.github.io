@@ -16,8 +16,9 @@ function mostrarError(msg) {
   if (!el) { el = document.createElement('div'); el.id = 'error-app'; el.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:99;background:#ff8a7a;color:#111;padding:12px 14px;border-radius:12px;font:600 13px system-ui,sans-serif'; document.body.appendChild(el); el.onclick = () => el.remove(); }
   el.textContent = 'Error: ' + String(msg).slice(0, 220) + ' (tocá para cerrar y mandale captura a Germán)';
 }
-addEventListener('error', e => mostrarError(e.message));
-addEventListener('unhandledrejection', e => mostrarError((e.reason && (e.reason.code || e.reason.message)) || e.reason));
+// "Script error." viene de scripts de otros sitios (Google) y no afecta a la app: no se muestra.
+addEventListener('error', e => { if (!e.filename || !e.filename.startsWith(location.origin) || /^Script error/.test(e.message)) return; mostrarError(e.message); });
+addEventListener('unhandledrejection', e => { const m = (e.reason && (e.reason.code || e.reason.message)) || e.reason; if (/popup-closed|cancelled-popup|network-request-failed/.test(String(m))) return; mostrarError(m); });
 const CFG = window.ZAP_CONFIG || {};
 const EMU = new URLSearchParams(location.search).has('emu');
 const TZ = 'America/Argentina/Jujuy';
