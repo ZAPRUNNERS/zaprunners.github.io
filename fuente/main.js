@@ -807,8 +807,116 @@ $('#p-fichas').addEventListener('click', e => {
   const campos = ['email', ...FICHA.filter(k => k !== 'apellido')];
   $('#hf-dl').innerHTML = campos.map(k => `<dt>${FICHA_TXT[k]}</dt><dd>${esc(k === 'nacimiento' && u[k] ? u[k].split('-').reverse().join('/') : (u[k] || '–'))}</dd>`).join('');
   $('#hf-chat').onclick = () => abrirChat(u.id);
+  adjuntosDeFicha(u.id, $('#hf-tit').textContent);
   $('#hoja-ficha').classList.add('ver');
 });
+
+// ---------- adjuntos de la ficha (apto médico, estudios) ----------
+// Se guardan en Firestore partidos en pedazos (el plan gratis de Firebase no incluye Storage).
+// Al verlos o guardarlos quedan copiados en el celu (caché "zap-adjuntos") para abrirlos sin señal.
+const PARTE = 700000, MAX_BYTES = 6 * 1024 * 1024, CACHE_ADJ = 'zap-adjuntos';
+let ADJ = [], adjGuardados = new Set();
+const claveAdj = id => new Request(location.origin + '/__adjunto__/' + id);
+const leerAdjLocal = uid => { try { return JSON.parse(localStorage.getItem('zap_adj_' + uid) || '[]'); } catch (e) { return []; } };
+const tamTxt = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+async function refrescarGuardados() {
+  adjGuardados = new Set();
+  try { const c = await caches.open(CACHE_ADJ); (await c.keys()).forEach(r => adjGuardados.add(r.url.split('/').pop())); } catch (e) {}
+}
+async function pintarAdjuntos() {
+  await refrescarGuardados();
+  const l = ADJ.slice().sort((a, b) => (b.creadoMs || 0) - (a.creadoMs || 0));
+  $('#lista-adj').innerHTML = l.length ? l.map(a => `<li><span class="adj-nom"><b>${esc(a.tipo)}</b><small>${esc(a.archivo)} · ${tamTxt(a.tam)}</small>
+      ${adjGuardados.has(a.id) ? '<span class="tag guardado">✓ Guardado en el celu</span>' : ''}</span>
+      <span class="adj-btns"><button class="mini lima" data-ver-adj="${esc(a.id)}">${adjGuardados.has(a.id) ? 'Ver' : 'Guardar en el celu'}</button><button class="mini gris" data-borrar-adj="${esc(a.id)}">Borrar</button></span></li>`).join('')
+    : '<li class="vacio">Todavía no subiste nada.</li>';
+}
+function achicarImagen(file) {
+  return new Promise((ok, mal) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => b ? ok(b) : mal(new Error('imagen')), 'image/jpeg', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); ok(file); };
+    img.src = u;
+  });
+}
+const aBase64 = blob => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = mal; r.readAsDataURL(blob); });
+$('#btn-adj').addEventListener('click', () => $('#adj-file').click());
+$('#adj-file').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file || !yo) return;
+  const est = $('#adj-estado'), btn = $('#btn-adj');
+  try {
+    const esImg = /^image\//.test(file.type);
+    const blob = esImg ? await achicarImagen(file) : file;
+    if (blob.size > MAX_BYTES) { est.textContent = 'Es muy pesado (máximo 6 MB). Probá sacarle una foto en vez de subir el PDF.'; return; }
+    btn.disabled = true; est.textContent = 'Subiendo…';
+    const b64 = await aBase64(blob), partes = Math.ceil(b64.length / PARTE);
+    const ref = doc(collection(db, 'adjuntos'));
+    for (let i = 0; i < partes; i++) {
+      est.textContent = partes > 1 ? `Subiendo… ${Math.round(i / partes * 100)}%` : 'Subiendo…';
+      await setDoc(doc(db, 'adjuntos_partes', `${ref.id}_${i}`), { uid: yo.uid, adj: ref.id, i, datos: b64.slice(i * PARTE, (i + 1) * PARTE) });
+    }
+    const nombreArch = esImg && blob !== file ? file.name.replace(/\.[^.]+$/, '') + '.jpg' : file.name;
+    await setDoc(ref, { uid: yo.uid, nombre: nombre(), archivo: nombreArch.slice(0, 100), tipo: $('#adj-tipo').value, mime: blob.type || 'application/octet-stream', tam: blob.size, partes, creado: serverTimestamp() });
+    try { const c = await caches.open(CACHE_ADJ); await c.put(claveAdj(ref.id), new Response(blob, { headers: { 'Content-Type': blob.type } })); } catch (e2) {}
+    pintarAdjuntos(); est.textContent = ''; toast('¡Subido! Ya quedó en tu ficha ⚡');
+  } catch (err) { est.textContent = ''; fallo(err); }
+  btn.disabled = false;
+});
+async function traerAdjunto(a) {
+  try { const c = await caches.open(CACHE_ADJ), r = await c.match(claveAdj(a.id)); if (r) return await r.blob(); } catch (e) {}
+  const s = await getDocs(query(collection(db, 'adjuntos_partes'), where('uid', '==', a.uid), where('adj', '==', a.id)));
+  const b64 = s.docs.map(d => d.data()).sort((x, y) => x.i - y.i).map(x => x.datos).join('');
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const blob = new Blob([bytes], { type: a.mime });
+  try { const c = await caches.open(CACHE_ADJ); await c.put(claveAdj(a.id), new Response(blob, { headers: { 'Content-Type': a.mime } })); } catch (e) {}
+  return blob;
+}
+let urlAdj = null;
+async function verAdjunto(a, quien) {
+  $('#hv-tit').textContent = a.tipo; $('#hv-sub').textContent = (quien ? quien + ' · ' : '') + a.archivo;
+  $('#hv-prev').innerHTML = '<p class="vacio">Cargando…</p>';
+  $('#hv-abrir').classList.add('oculto'); $('#hv-bajar').classList.add('oculto');
+  $('#hoja-ficha').classList.remove('ver'); $('#hoja-adj').classList.add('ver');
+  try {
+    const blob = await traerAdjunto(a);
+    if (urlAdj) URL.revokeObjectURL(urlAdj);
+    urlAdj = URL.createObjectURL(blob);
+    $('#hv-prev').innerHTML = /^image\//.test(a.mime) ? `<img src="${urlAdj}" alt="" style="width:100%;border-radius:12px;display:block">` : `<div class="vacio-grande" style="padding:20px">${svg('notas')}<b>PDF listo</b>Tocá “Abrir” para verlo.</div>`;
+    $('#hv-abrir').href = urlAdj; $('#hv-bajar').href = urlAdj; $('#hv-bajar').download = a.archivo;
+    $('#hv-abrir').classList.remove('oculto'); $('#hv-bajar').classList.remove('oculto');
+    if (a.uid === (yo && yo.uid)) pintarAdjuntos();
+  } catch (err) {
+    $('#hv-prev').innerHTML = `<p class="vacio">${navigator.onLine ? 'No se pudo abrir. Probá de nuevo.' : 'Sin señal y todavía no estaba guardado en el celu. Abrilo cuando tengas internet y queda guardado.'}</p>`;
+    console.error(err);
+  }
+}
+$('#lista-adj').addEventListener('click', async e => {
+  const v = e.target.closest('[data-ver-adj]'); if (v) return verAdjunto(ADJ.find(a => a.id === v.dataset.verAdj));
+  const b = e.target.closest('[data-borrar-adj]'); if (!b) return;
+  if (borrarPend !== b.dataset.borrarAdj) { borrarPend = b.dataset.borrarAdj; b.textContent = '¿Seguro?'; return; }
+  const a = ADJ.find(x => x.id === b.dataset.borrarAdj); if (!a) return;
+  try {
+    await deleteDoc(doc(db, 'adjuntos', a.id));
+    for (let i = 0; i < a.partes; i++) await deleteDoc(doc(db, 'adjuntos_partes', `${a.id}_${i}`));
+    try { const c = await caches.open(CACHE_ADJ); await c.delete(claveAdj(a.id)); } catch (e2) {}
+    toast('Borrado');
+  } catch (err) { fallo(err); }
+});
+async function adjuntosDeFicha(uid, quien) {
+  const el = $('#hf-adj'); el.innerHTML = '<li class="vacio">Cargando…</li>';
+  try {
+    const s = await getDocs(query(collection(db, 'adjuntos'), where('uid', '==', uid)));
+    const l = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    el.innerHTML = l.length ? l.map(a => `<li><span class="adj-nom"><b>${esc(a.tipo)}</b><small>${esc(a.archivo)}</small></span><button class="mini lima" data-ver-adj2="${esc(a.id)}">Ver</button></li>`).join('') : '<li class="vacio">No subió nada todavía.</li>';
+    el.onclick = e => { const b = e.target.closest('[data-ver-adj2]'); if (b) verAdjunto(l.find(a => a.id === b.dataset.verAdj2), quien); };
+  } catch (err) { el.innerHTML = '<li class="vacio">No se pudieron cargar.</li>'; console.error(err); }
+}
 
 // ---------- pestañas ----------
 const VISTAS = ['inicio', 'plan', 'cuota', 'yo', 'fabi', 'avisos', 'notas', 'cartelera', 'mensajes', 'ficha', 'carreras', 'pagos', 'stats'];
@@ -858,7 +966,7 @@ $('#instalar-cerrar').addEventListener('click', () => { try { localStorage.setIt
 // ---------- sesión ----------
 onAuthStateChanged(auth, async user => {
   cortar(); voyFecha = null; misFui = []; miPago = null; perfil = null; esAdmin = false;
-  PUBS = []; MSJ = []; CARRERAS = []; INSC = []; misPagos = []; misComent = {}; MSJ_TODOS = []; COMENT = []; ir.ant = null;
+  PUBS = []; MSJ = []; ADJ = []; CARRERAS = []; INSC = []; misPagos = []; misComent = {}; MSJ_TODOS = []; COMENT = []; ir.ant = null;
   document.body.classList.remove('cargando');
   if (!user) {
     yo = null;
@@ -891,6 +999,12 @@ onAuthStateChanged(auth, async user => {
   subs.push(onSnapshot(collection(db, 'publicaciones'), s => { PUBS = s.docs.map(d => ({ id: d.id, ...d.data() })); pintarPubs(); }, err('pubs')));
   subs.push(onSnapshot(query(collection(db, 'mensajes'), where('uid', '==', user.uid)), s => { MSJ = s.docs.map(d => d.data()); pintarChat(); }, err('msj')));
   subs.push(onSnapshot(query(collection(db, 'comentarios'), where('uid', '==', user.uid)), s => { misComent = Object.fromEntries(s.docs.map(d => [d.data().fecha, d.data().texto])); pintarPlan(); }, err('coment')));
+  ADJ = leerAdjLocal(user.uid); pintarAdjuntos();
+  subs.push(onSnapshot(query(collection(db, 'adjuntos'), where('uid', '==', user.uid)), s => {
+    ADJ = s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, creado: null, creadoMs: ms(x.creado) }; });
+    try { localStorage.setItem('zap_adj_' + user.uid, JSON.stringify(ADJ)); } catch (e) {}
+    pintarAdjuntos();
+  }, err('adj')));
   subs.push(onSnapshot(collection(db, 'carreras'), s => { CARRERAS = s.docs.map(d => ({ id: d.id, ...d.data() })); pintarCarreras(); }, err('carreras')));
   subs.push(onSnapshot(collection(db, 'inscripciones'), s => { INSC = s.docs.map(d => d.data()); pintarCarreras(); }, err('insc')));
   escucharVoy();

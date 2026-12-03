@@ -172,6 +172,9 @@ nav.cinco{grid-template-columns:repeat(5,1fr)}
 .tag.av{background:#3b3a1a;color:#e9f59a}
 .vacio{color:var(--gris);margin:10px 0 0}
 label.etiqueta{display:block;margin-top:12px}
+.adj-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.adj-nom small{display:block;color:var(--gris);font-size:12px}
+.tag.guardado{background:#24300a;color:var(--lima)}
 /* Menú lateral */
 .hamb{appearance:none;background:none;border:0;color:var(--crema);padding:6px;margin:-6px 6px -6px -6px;cursor:pointer;position:relative;display:grid;place-items:center}
 .hamb svg{width:26px;height:26px}
@@ -471,6 +474,21 @@ details.e-dia textarea{min-height:44px}
       <div class="campo"><label for="f-emergencia">Contacto de emergencia (nombre y teléfono)</label><input type="text" id="f-emergencia" maxlength="100"></div>
       <div class="botones"><button class="btn lima" id="btn-ficha">Guardar mi ficha</button></div>
     </div>
+    <div class="card" id="card-adjuntos">
+      <div class="etiqueta">Mis estudios y papeles</div>
+      <h3 style="margin-top:6px">Apto médico, electro, ergometría…</h3>
+      <p style="margin:6px 0 0;color:#cfcfcb;font-size:14px">Subí una foto o el PDF. Lo ven solo vos y Fabi.</p>
+      <div class="card lima" style="margin:14px 0 4px;padding:14px">
+        <b>⚡ Tip para el día de la carrera</b>
+        <div style="font-size:14px;margin-top:4px">En muchas largadas no hay señal. Tocá <b>Guardar en el celu</b> un día antes y vas a tener tu apto a mano aunque no haya internet. ¡Así corrés tranqui!</div>
+      </div>
+      <ul class="lista" id="lista-adj"></ul>
+      <div class="campo"><label for="adj-tipo">¿Qué vas a subir?</label>
+        <select id="adj-tipo"><option>Apto médico</option><option>Electrocardiograma</option><option>Ergometría</option><option>Análisis de sangre</option><option>Otro</option></select></div>
+      <input type="file" id="adj-file" accept="image/*,application/pdf" class="oculto">
+      <div class="botones"><button class="btn borde" id="btn-adj">Subir foto o PDF</button></div>
+      <p class="estado" id="adj-estado"></p>
+    </div>
   </section>
 
   <!-- CARRERAS -->
@@ -610,6 +628,7 @@ details.e-dia textarea{min-height:44px}
 </div>
 <div class="hoja" id="hoja-ficha" role="dialog" aria-modal="true">
   <div class="caja ficha"><button class="cerrar" data-cerrar-hoja aria-label="Cerrar">×</button><h3 id="hf-tit"></h3><dl id="hf-dl"></dl>
+    <div class="etiqueta" style="margin-top:16px">Estudios y papeles</div><ul class="lista" id="hf-adj"></ul>
     <div class="botones"><button class="btn borde" id="hf-chat">Ver mensajes</button></div></div>
 </div>
 <div class="hoja" id="hoja-chat" role="dialog" aria-modal="true">
@@ -619,6 +638,13 @@ details.e-dia textarea{min-height:44px}
 </div>
 <div class="hoja" id="hoja-anotados" role="dialog" aria-modal="true">
   <div class="caja"><button class="cerrar" data-cerrar-hoja aria-label="Cerrar">×</button><h3 id="ha-tit"></h3><ul class="lista" id="ha-lista"></ul></div>
+</div>
+<div class="hoja" id="hoja-adj" role="dialog" aria-modal="true">
+  <div class="caja"><button class="cerrar" data-cerrar-hoja aria-label="Cerrar">×</button><h3 id="hv-tit"></h3>
+    <p id="hv-sub" style="margin:4px 0 0;color:var(--gris);font-size:13px"></p>
+    <div id="hv-prev" style="margin-top:14px"></div>
+    <div class="botones"><a class="btn lima" id="hv-abrir" target="_blank" rel="noopener">Abrir</a><a class="btn borde" id="hv-bajar">Descargar al teléfono</a></div>
+    <p style="margin:10px 0 0;color:var(--gris);font-size:13px">También queda guardado adentro de la app: lo podés abrir acá aunque no tengas señal.</p></div>
 </div>
 <div class="toast" id="toast"></div>
 
