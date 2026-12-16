@@ -396,6 +396,34 @@ function pintarDatos() {
 }
 fetch('datos.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).then(j => { JSON_ = j; recomponer(); }).catch(() => {});
 
+// ---------- plan de fin de año (solo en el panel de Fabi; se borra solo el 1/1/2027) ----------
+const FDA = [
+  ['Confirmar fecha de ZAP Conecta (sáb 26 o dom 27)', 'Avisá a German para el flyer'],
+  ['Hablar con Bomberos por ZAP Ilumina (mar 29)', 'Horario, recorrido de 3,5 km y quién recibe los caramelos'],
+  ['Definir recorridos y seguridad', 'Pozo de Forestal 13-14 km y el urbano: chaleco o luz, alguien adelante y atrás, agua'],
+  ['Escribirle a los que entrenaron con vos este año', 'Mensaje corto e invitación a los dos eventos'],
+  ['Publicar los flyers de los dos eventos', 'Instagram, Facebook, estados y grupos de WhatsApp'],
+  ['Contarlo en los entrenos del 21, 22 y 28', 'Bolsa de caramelos cada 2 y algo luminoso o navideño'],
+  ['Hacer los dos eventos y sacar fotos', 'Sin caras hasta el 1 de enero'],
+  ['Cerrar el año: agradecer y empujar enero', 'Inscribite en enero y pagás solo $25.000'],
+];
+function pintarFDA() {
+  const caja = $('#p-findeano');
+  if (!caja) return;
+  if (ahora().fecha >= '2027-01-01') { caja.remove(); return; }
+  let ok = {};
+  try { ok = JSON.parse(localStorage.getItem('zap_fda') || '{}'); } catch (e) {}
+  $('#p-fda').innerHTML = FDA.map(([t, d], i) => `<li class="${ok[i] ? 'hecho' : ''}"><label><input type="checkbox" data-fda="${i}"${ok[i] ? ' checked' : ''}><span>${esc(t)}<small>${esc(d)}</small></span></label></li>`).join('');
+}
+$('#p-fda').addEventListener('change', e => {
+  const c = e.target.closest('[data-fda]'); if (!c) return;
+  let ok = {};
+  try { ok = JSON.parse(localStorage.getItem('zap_fda') || '{}'); } catch (e2) {}
+  ok[c.dataset.fda] = c.checked;
+  try { localStorage.setItem('zap_fda', JSON.stringify(ok)); } catch (e2) {}
+  pintarFDA();
+});
+
 // ---------- panel de la coach ----------
 let panelEditando = false;
 const P = { voy: [], fuiMes: [], pagos: [], usuarios: [] };
@@ -1125,7 +1153,7 @@ onAuthStateChanged(auth, async user => {
   subs.push(onSnapshot(collection(db, 'carreras'), s => { CARRERAS = s.docs.map(d => ({ id: d.id, ...d.data() })); pintarCarreras(); }, err('carreras')));
   subs.push(onSnapshot(collection(db, 'inscripciones'), s => { INSC = s.docs.map(d => d.data()); pintarCarreras(); }, err('insc')));
   escucharVoy();
-  if (esAdmin) escucharPanel();
+  if (esAdmin) { escucharPanel(); pintarFDA(); }
   const h = location.hash.slice(1);
   ir(VISTAS.includes(h) ? h : 'inicio');
 });

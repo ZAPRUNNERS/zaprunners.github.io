@@ -199,6 +199,7 @@ label.etiqueta{display:block;margin-top:12px}
 .dest .estado-d{font:700 11px "SairaBold",sans-serif;letter-spacing:.1em;text-transform:uppercase;background:rgba(0,0,0,.45);border-radius:99px;padding:5px 9px}
 .adj-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .adj-nom small{display:block;color:var(--gris);font-size:12px}
+#p-fda li{gap:10px;align-items:flex-start}#p-fda label{display:flex;gap:10px;cursor:pointer;line-height:1.3}#p-fda input{accent-color:#111;width:18px;height:18px;flex:none;margin-top:1px}#p-fda .hecho span{text-decoration:line-through;opacity:.5}#p-fda small{display:block;color:#666;font-size:12px}
 .tag.guardado{background:#24300a;color:var(--lima)}
 /* Menú lateral */
 .hamb{appearance:none;background:none;border:0;color:var(--crema);padding:6px;margin:-6px 6px -6px -6px;cursor:pointer;position:relative;display:grid;place-items:center}
@@ -575,6 +576,12 @@ details.e-dia textarea{min-height:44px}
   <section class="vista" id="v-fabi" aria-label="Panel de la coach">
     <div class="etiqueta" style="margin:4px 0 6px">Panel de la coach</div>
     <h2 style="font-size:28px;margin-bottom:16px">Hola, Fabi</h2>
+    <div class="card crema" id="p-findeano">
+      <div class="etiqueta">Tu plan de fin de año · solo lo ves vos</div>
+      <h3 style="margin-top:4px">Diciembre en 8 pasos</h3>
+      <ul class="lista" id="p-fda"></ul>
+      <p style="margin:10px 0 0;font-size:13px;color:#555">Fotos y videos de los dos eventos: de espaldas, pies, luces o paisaje. Caras recién desde el 1 de enero.</p>
+    </div>
     <div class="card lima">
       <div class="etiqueta" id="p-voy-tit">Próximo entreno</div>
       <h3 style="margin-top:4px"><span id="p-voy-n">0</span> avisaron que van</h3>
