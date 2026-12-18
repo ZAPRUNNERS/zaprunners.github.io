@@ -398,8 +398,8 @@ fetch('datos.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.r
 
 // ---------- plan de fin de año (solo en el panel de Fabi; se borra solo el 1/1/2027) ----------
 const FDA = [
-  ['Confirmar fecha de ZAP Conecta (sáb 26 o dom 27)', 'Avisá a German para el flyer'],
-  ['Hablar con Bomberos por ZAP Ilumina (mar 29)', 'Horario, recorrido de 3,5 km y quién recibe los caramelos'],
+  ['ZAP Conecta: sábado 26 a las 8:00', 'Definí y avisá el punto de encuentro'],
+  ['ZAP Ilumina: martes 29 a las 20:00', 'Hablar con Bomberos: recorrido de 3,5 km y quién recibe los caramelos'],
   ['Definir recorridos y seguridad', 'Pozo de Forestal 13-14 km y el urbano: chaleco o luz, alguien adelante y atrás, agua'],
   ['Escribirle a los que entrenaron con vos este año', 'Mensaje corto e invitación a los dos eventos'],
   ['Publicar los flyers de los dos eventos', 'Instagram, Facebook, estados y grupos de WhatsApp'],
